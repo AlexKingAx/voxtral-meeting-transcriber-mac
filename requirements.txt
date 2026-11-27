@@ -1,0 +1,8 @@
+mlx-audio
+sounddevice
+soundfile
+pynput
+pyperclip
+rumps
+flask
+mcp

@@ -1,0 +1,57 @@
+"""Archivio web locale: elenco, ricerca, modifica, eliminazione e ascolto delle trascrizioni."""
+
+import logging
+from pathlib import Path
+
+from flask import Flask, abort, jsonify, request, send_file
+
+import archivio
+
+app = Flask(__name__)
+logging.getLogger("werkzeug").setLevel(logging.ERROR)
+PAGINA = Path(__file__).with_name("archivio.html")
+
+
+@app.get("/")
+def home():
+    return send_file(PAGINA)
+
+
+@app.get("/api/trascrizioni")
+def lista():
+    q = request.args.get("q", "").strip()
+    return jsonify(archivio.cerca(q) if q else archivio.elenca())
+
+
+@app.get("/api/trascrizioni/<id_>")
+def dettaglio(id_):
+    try:
+        return jsonify(archivio.leggi(id_))
+    except (FileNotFoundError, ValueError):
+        abort(404)
+
+
+@app.put("/api/trascrizioni/<id_>")
+def aggiorna(id_):
+    d = request.get_json()
+    return jsonify(archivio.salva(id_, d.get("titolo", ""), d.get("testo", "")))
+
+
+@app.delete("/api/trascrizioni/<id_>")
+def cancella(id_):
+    archivio.elimina(id_)
+    return "", 204
+
+
+@app.get("/api/trascrizioni/<id_>/audio")
+def audio(id_):
+    p = archivio.audio(id_)
+    return send_file(p) if p else abort(404)
+
+
+def avvia(porta, motore=None):
+    app.run(host="127.0.0.1", port=porta, threaded=True)
+
+
+if __name__ == "__main__":
+    avvia(8765)
