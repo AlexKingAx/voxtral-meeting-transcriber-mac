@@ -1,35 +1,38 @@
 # Trascrittore Voxtral
 
-Trascrizione **100% locale** su Mac Apple Silicon di dettature, videocall e file audio, con il modello open di Mistral **Voxtral Mini 4B Realtime** (feb. 2026) via [MLX](https://github.com/Blaizzy/mlx-audio). Nessun audio lascia il Mac.
+**English** · [Italiano](README.it.md)
 
-- 🪟 **App Trascrittore** con icona nel Dock: la trovi cercando "Trascrittore" con Spotlight (⌘ Spazio)
-  - pulsanti **Dettatura** e **Registra call** con grafici audio in tempo reale (Io / Cliente)
-  - scorciatoie globali da qualsiasi app: `⌃⌥D` dettatura (incolla dove c'è il cursore), `⌃⌥C` call
-  - trascrizione di file audio o video esistenti
-  - chiudendo la finestra l'app resta nel Dock e le scorciatoie continuano a funzionare
-- 🗣 **Chi parla**: nelle call la tua voce è etichettata **Io**, l'audio in arrivo **Cliente**, con l'orario di ogni battuta (nomi modificabili in `motore.py`)
-- 💬 **Vista conversazione**: ogni battuta in una nuvoletta, arancio per te e azzurro per il cliente, modificabile direttamente
-- 🗂 **Archivio** con ricerca, filtri, modifica ed eliminazione (anche su `http://127.0.0.1:8765`)
-- 🤖 **Server MCP** per Claude Code: elencare, cercare, leggere, correggere le trascrizioni e salvare note (es. riassunti delle call)
+**100% local** transcription of dictation, video calls and audio files on Apple Silicon Macs, using Mistral's open model **Voxtral Mini 4B Realtime** (Feb 2026) via [MLX](https://github.com/Blaizzy/mlx-audio). No audio ever leaves your Mac.
 
-Esempio di call trascritta:
+- 🪟 **Trascrittore app** with its own Dock icon: find it by typing "Trascrittore" in Spotlight (⌘ Space)
+  - **Dictation** and **Record call** buttons with live audio meters (Me / Client)
+  - global shortcuts from any app: `⌃⌥D` dictation (pastes at the cursor), `⌃⌥C` call
+  - transcription of existing audio or video files
+  - closing the window keeps the app in the Dock, so shortcuts keep working
+- 🗣 **Who's speaking**: in calls your voice is labelled **Me** and the incoming audio **Client**, with a timestamp for every turn
+- 💬 **Conversation view**: each turn in its own bubble, orange for you and blue for the client, editable in place
+- 🗂 **Archive** with search, filters, editing and deletion (also at `http://127.0.0.1:8765`)
+- 🌐 **English and Italian** interface: follows the macOS system language by default, switchable from the app
+- 🤖 **MCP server** for Claude Code: list, search, read and fix transcripts, and save notes (e.g. call summaries)
+
+Example of a transcribed call:
 
 ```
-**Io** [00:00]: Buongiorno, le ho mandato il preventivo ieri.
+**Me** [00:00]: Good morning, I sent you the quote yesterday.
 
-**Cliente** [00:03]: Perfetto, lo guardo e le rispondo entro venerdì.
+**Client** [00:03]: Great, I'll look at it and get back to you by Friday.
 ```
 
-## Leggero
+## Lightweight
 
-- Il modello (~4 GB di RAM, ~2,5 GB su disco) si carica **solo al primo uso** e si libera dopo 10 minuti di inattività.
-- L'audio delle call **non viene conservato** (attivabile con `SALVA_AUDIO_CALL` in `motore.py`).
-- Il server MCP non carica il modello: legge solo i file di testo.
-- Le trascrizioni sono semplici `.md` in `~/Documents/Trascrizioni`.
+- The model (~4 GB of RAM, ~2.5 GB on disk) loads **only on first use** and is released after 10 minutes of inactivity.
+- Call audio is **not kept** (enable it with `SALVA_AUDIO_CALL` in `motore.py`).
+- The MCP server doesn't load the model: it only reads text files.
+- Transcripts are plain `.md` files in `~/Documents/Trascrizioni`.
 
-## Installazione
+## Installation
 
-Requisiti: Mac Apple Silicon, [Homebrew](https://brew.sh), `uv` (`brew install uv`).
+Requirements: Apple Silicon Mac, [Homebrew](https://brew.sh), `uv` (`brew install uv`), Xcode or the Command Line Tools (`xcode-select --install`) to compile the small Swift module.
 
 ```bash
 git clone https://github.com/AlexKingAx/trascrittore-voxtral.git
@@ -37,47 +40,62 @@ cd trascrittore-voxtral
 ./installa.sh
 ```
 
-Lo script crea l'ambiente Python, `~/Applications/Trascrittore.app` (con icona, cercabile da Spotlight) e registra il server MCP `trascrittore` in Claude Code (se `claude` è installato).
+The script creates the Python environment, `~/Applications/Trascrittore.app` (with icon, searchable in Spotlight) and registers the `trascrittore` MCP server in Claude Code (if `claude` is installed).
 
-Al primo avvio macOS chiederà i permessi **Microfono**, **Registrazione schermo e audio di sistema** (solo audio delle call), **Accessibilità** e **Monitoraggio input** (scorciatoie e incolla automatico). Per le call usa le cuffie: altrimenti il microfono sente anche il cliente dalle casse.
+On first launch macOS asks for **Microphone**, **Screen & System Audio Recording** (call audio only, the screen is never recorded), **Accessibility** and **Input Monitoring** (shortcuts and auto-paste). Use headphones for calls, otherwise the microphone also picks up the client from the speakers.
 
-### Audio delle videocall
+### Video call audio
 
-Nessuna configurazione: l'app cattura da sola l'audio di sistema (Meet, Zoom, Teams…) con ScreenCaptureKit. Alla prima call macOS chiede il permesso **Registrazione schermo e audio di sistema** per Trascrittore: concedilo e riapri l'app. Serve Xcode o i Command Line Tools (`xcode-select --install`) per compilare il piccolo modulo Swift durante l'installazione.
+No setup needed: the app captures system audio by itself (Meet, Zoom, Teams…) with ScreenCaptureKit. No BlackHole or audio routing required. On the first call macOS asks for the **Screen & System Audio Recording** permission for Trascrittore: grant it and reopen the app.
 
-## Uso con Claude Code
+### Microphone
 
-Dopo l'installazione, in Claude Code puoi chiedere ad esempio:
+The app uses the microphone currently selected in macOS. You can pick a different one in the window and press **Test** to check how well it hears you. The choice is saved.
 
-> riassumi l'ultima call e salva il riassunto come nota
+## Using it with Claude Code
 
-> cerca nelle trascrizioni dove ho parlato del preventivo con il cliente
+After installation, you can ask Claude Code things like:
 
-> correggi "retineorali" in "reti neurali" nell'ultima call
+> summarize my last call and save the summary as a note
 
-> dall'ultima call fammi l'elenco delle cose da fare e preparami la mail di riepilogo
+> search my transcripts for where I talked about the quote with the client
 
-Il server viene caricato all'avvio di una sessione di Claude Code: apri una sessione nuova dopo l'installazione. Per controllare che sia attivo: `claude mcp list` (deve comparire `trascrittore: ✔ Connected`).
+> fix "retineorali" to "reti neurali" in the last call
 
-Strumenti MCP: `elenca_trascrizioni`, `cerca_trascrizioni`, `leggi_trascrizione`, `modifica_trascrizione`, `crea_nota`.
+> from the last call, list the action items and draft a recap email
 
-Registrazione manuale:
+The server is loaded when a Claude Code session starts: open a new session after installing. To check it's running: `claude mcp list` (you should see `trascrittore: ✔ Connected`).
+
+MCP tools: `elenca_trascrizioni` (list), `cerca_trascrizioni` (search), `leggi_trascrizione` (read), `modifica_trascrizione` (edit), `crea_nota` (create note).
+
+Manual registration:
 
 ```bash
 claude mcp add trascrittore -s user -- "$PWD/.venv/bin/python" "$PWD/mcp_server.py"
 ```
 
-## File
+## Settings
 
-| File | Cosa fa |
+| Setting | Where |
 |---|---|
-| `app.py` | app con finestra, scorciatoie, avvio archivio |
-| `motore.py` | registrazione e trascrizione con Voxtral |
-| `archivio.py` | lettura/scrittura delle trascrizioni `.md` |
-| `web.py` + `archivio.html` | interfaccia archivio |
-| `audio_sistema.swift` | cattura dell'audio in arrivo (ScreenCaptureKit) |
-| `icona/` | icona dell'app |
-| `mcp_server.py` | server MCP per Claude Code |
-| `installa.sh` | installazione completa |
+| Interface language | language menu at the bottom left of the window (default: system) |
+| Microphone | menu under the audio meters |
+| Keep call audio | `SALVA_AUDIO_CALL` in `motore.py` |
+| Minutes before releasing the model | `MINUTI_PRIMA_DI_LIBERARE` in `motore.py` |
+| Speaker labels | `me` / `client` in `lingua.py` |
 
-Licenza MIT.
+## Files
+
+| File | What it does |
+|---|---|
+| `app.py` | app window, shortcuts, starts the archive |
+| `motore.py` | recording and transcription with Voxtral |
+| `archivio.py` | reads/writes `.md` transcripts |
+| `lingua.py` | English / Italian texts |
+| `web.py` + `archivio.html` | archive interface |
+| `audio_sistema.swift` | captures incoming audio (ScreenCaptureKit) |
+| `icona/` | app icon |
+| `mcp_server.py` | MCP server for Claude Code |
+| `installa.sh` | full installation |
+
+MIT License.
