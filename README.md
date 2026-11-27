@@ -30,6 +30,19 @@ Example of a transcribed call:
 - The MCP server doesn't load the model: it only reads text files.
 - Transcripts are plain `.md` files in `~/Documents/Trascrizioni`.
 
+## Tested on
+
+| | |
+|---|---|
+| Mac | MacBook Pro, Apple **M5**, **24 GB** RAM |
+| System | macOS 26.5 |
+| Python | 3.12 (via `uv`) |
+| Model | `mlx-community/Voxtral-Mini-4B-Realtime-2602-4bit` |
+| Memory while transcribing | ~4 GB |
+| Speed | a 5-second sentence is transcribed in about 3–5 s |
+
+It should run on any Apple Silicon Mac (M1 or later) with at least 16 GB of RAM, but it has only been tested on the configuration above.
+
 ## Installation
 
 Requirements: Apple Silicon Mac, [Homebrew](https://brew.sh), `uv` (`brew install uv`), Xcode or the Command Line Tools (`xcode-select --install`) to compile the small Swift module.

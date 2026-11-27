@@ -30,6 +30,19 @@ Esempio di call trascritta:
 - Il server MCP non carica il modello: legge solo i file di testo.
 - Le trascrizioni sono semplici `.md` in `~/Documents/Trascrizioni`.
 
+## Testato su
+
+| | |
+|---|---|
+| Mac | MacBook Pro, Apple **M5**, **24 GB** di RAM |
+| Sistema | macOS 26.5 |
+| Python | 3.12 (con `uv`) |
+| Modello | `mlx-community/Voxtral-Mini-4B-Realtime-2602-4bit` |
+| Memoria durante la trascrizione | ~4 GB |
+| Velocità | una frase di 5 secondi viene trascritta in circa 3–5 s |
+
+Dovrebbe funzionare su qualsiasi Mac Apple Silicon (M1 o successivo) con almeno 16 GB di RAM, ma è stato provato solo sulla configurazione qui sopra.
+
 ## Installazione
 
 Requisiti: Mac Apple Silicon, [Homebrew](https://brew.sh), `uv` (`brew install uv`), Xcode o i Command Line Tools (`xcode-select --install`) per compilare il piccolo modulo Swift.
