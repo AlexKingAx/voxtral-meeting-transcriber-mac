@@ -59,6 +59,12 @@
   .pulsanti button:disabled { opacity: .4; cursor: default; }
   .onda { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
   .onda canvas { width: 100%; height: 30px; display: block; }
+  .mic { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 8px; }
+  .mic select { font: inherit; font-size: 12px; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+         border-radius: 7px; padding: 5px 6px; min-width: 0; }
+  .mic button { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+         border-radius: 7px; padding: 4px 10px; cursor: pointer; }
+  .mic-esito { font-size: 11px; color: var(--muted); margin-top: 4px; min-height: 14px; }
   .rec-stato { font-size: 12px; color: var(--muted); margin-top: 6px; }
   .rec-stato.on { color: var(--danger); font-weight: 600; }
   .dispositivi { border-top: 1px solid var(--line); padding: 10px 16px; font-size: 12px; color: var(--muted); line-height: 1.7; }
@@ -85,6 +91,11 @@
       <div class="onda"><span>Io</span><canvas id="g-voce"></canvas></div>
       <div class="onda"><span>Cliente</span><canvas id="g-ascolto"></canvas></div>
       <div class="rec-stato" id="rec-stato">Pronto</div>
+      <div class="mic">
+        <select id="mic" title="Microfono da usare per la tua voce"></select>
+        <button id="prova-mic" title="Parla per 2 secondi: misura quanto ti sente">Prova</button>
+      </div>
+      <div class="mic-esito" id="mic-esito"></div>
     </div>
     <input type="search" id="q" placeholder="Cerca nel testo…">
     <div class="filtri" id="filtri">
@@ -178,9 +189,20 @@ $("#filtri").onclick = e => {
   disegnaLista();
 };
 window.onbeforeunload = () => sporco ? true : undefined;
+function riempiMicrofoni(d) {
+  const sel = $("#mic");
+  if (document.activeElement === sel) return;
+  sel.innerHTML = "";
+  const opz = (valore, testo) => { const o = document.createElement("option"); o.value = valore; o.textContent = testo; sel.appendChild(o); };
+  opz("", `Predefinito del Mac (${d.predefinito})`);
+  d.microfoni.forEach(n => opz(n, n));
+  sel.value = d.scelto || "";
+}
+
 async function dispositivi() {
   try {
     const d = await (await fetch("/api/stato")).json();
+    riempiMicrofoni(d);
     const el = $("#dispositivi");
     el.innerHTML = `${d.registrazione ? `<div class="rec">● Registrazione ${d.registrazione} in corso</div>` : ""}
       <div>🎙 Io (microfono): <b></b></div><div>🔊 Cliente (audio da): <b></b></div><div>Scorciatoie: ⌃⌥D dettatura · ⌃⌥C call</div>`;
@@ -247,6 +269,21 @@ document.querySelectorAll(".pulsanti button").forEach(b => b.onclick = async () 
   aggiornaLivelli();
 });
 setInterval(aggiornaLivelli, 80);
+$("#mic").onchange = async () => {
+  const d = await (await fetch("/api/microfono", { method: "POST", headers: {"Content-Type": "application/json"},
+                                                     body: JSON.stringify({ nome: $("#mic").value }) })).json();
+  $("#mic-esito").textContent = "Salvato: userò " + d.microfono;
+  dispositivi();
+};
+$("#prova-mic").onclick = async () => {
+  const esito = $("#mic-esito");
+  esito.textContent = "Parla adesso…";
+  const { volume } = await (await fetch("/api/prova_microfono", { method: "POST", headers: {"Content-Type": "application/json"},
+                                                                 body: JSON.stringify({ nome: $("#mic").value }) })).json();
+  esito.textContent = volume < 0 ? "Ferma prima la registrazione"
+    : volume > 0.05 ? "✅ Ti sente bene" : volume > 0.015 ? "⚠️ Ti sente poco: avvicinati o scegli un altro microfono"
+    : "❌ Non ti sente: scegli un altro microfono";
+};
 $("#btn-file").onclick = () => fetch("/api/importa", { method: "POST" });
 $("#btn-cartella").onclick = () => fetch("/api/cartella", { method: "POST" });
 $("#btn-esci").onclick = () => {

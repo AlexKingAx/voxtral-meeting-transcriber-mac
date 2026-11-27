@@ -74,6 +74,18 @@ def livelli():
                     "stato": APP.messaggio if APP else ""})
 
 
+@app.post("/api/microfono")
+def scegli_microfono():
+    from motore import salva_impostazioni
+    salva_impostazioni(microfono=request.get_json().get("nome", ""))
+    return jsonify(MOTORE.dispositivi_attuali())
+
+
+@app.post("/api/prova_microfono")
+def prova_microfono():
+    return jsonify({"volume": MOTORE.prova_microfono(request.get_json().get("nome", ""))})
+
+
 @app.post("/api/importa")
 def importa():
     APP.importa()

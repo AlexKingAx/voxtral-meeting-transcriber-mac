@@ -1,5 +1,6 @@
 """Registrazione audio e trascrizione locale con Voxtral (MLX)."""
 
+import json
 import subprocess
 import threading
 from pathlib import Path
@@ -26,6 +27,20 @@ SALVA_AUDIO_CALL = False
 NOME_PROPRIETARIO = "Io"
 NOME_ESTERNO = "Cliente"
 RATE = 16000  # frequenza usata da Voxtral
+# Impostazioni salvate (es. microfono scelto)
+IMPOSTAZIONI = Path.home() / "Library" / "Application Support" / "Trascrittore" / "impostazioni.json"
+
+
+def leggi_impostazioni() -> dict:
+    try:
+        return json.loads(IMPOSTAZIONI.read_text())
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def salva_impostazioni(**valori):
+    IMPOSTAZIONI.parent.mkdir(parents=True, exist_ok=True)
+    IMPOSTAZIONI.write_text(json.dumps({**leggi_impostazioni(), **valori}, ensure_ascii=False))
 
 
 class Motore:
@@ -74,14 +89,40 @@ class Motore:
         return bool(self.stream)
 
     def dispositivi_attuali(self) -> dict:
-        """Rilegge da macOS microfono e uscita scelti ADESSO (PortAudio li memorizza all'avvio)."""
+        """Rilegge da macOS i dispositivi ADESSO (PortAudio li memorizza all'avvio) e il microfono scelto."""
         if not self.in_registrazione:  # non si puo' reinizializzare mentre registra
             sd._terminate()
             sd._initialize()
+        scelto = leggi_impostazioni().get("microfono", "")
+        idx = self.indice_microfono(scelto)
         return {
-            "microfono": sd.query_devices(None, "input")["name"],
+            "microfono": sd.query_devices(idx, "input")["name"],
+            "scelto": scelto if idx is not None else "",
+            "predefinito": sd.query_devices(None, "input")["name"],
+            "microfoni": [d["name"] for d in sd.query_devices()
+                          if d["max_input_channels"] > 0 and "blackhole" not in d["name"].lower()],
             "uscita": sd.query_devices(None, "output")["name"],
         }
+
+    @staticmethod
+    def indice_microfono(nome):
+        """Indice del microfono scelto, o None = quello predefinito del Mac."""
+        if not nome:
+            return None
+        for i, d in enumerate(sd.query_devices()):
+            if d["name"] == nome and d["max_input_channels"] > 0:
+                return i
+        return None
+
+    def prova_microfono(self, nome, secondi=1.5) -> float:
+        """Registra un attimo dal microfono indicato e restituisce il volume (0-1)."""
+        if self.in_registrazione:
+            return -1
+        idx = self.indice_microfono(nome)
+        info = sd.query_devices(idx, "input")
+        dati = sd.rec(int(secondi * info["default_samplerate"]), samplerate=info["default_samplerate"],
+                      channels=1, device=idx, blocking=True)
+        return float(np.percentile(np.abs(dati), 99))
 
     def livelli(self) -> dict:
         """Volume attuale (0-1) di voce e audio in arrivo, per i grafici. Zero se non registra."""
@@ -97,9 +138,10 @@ class Motore:
         # Microfono attuale del Mac; nelle call anche l'audio di sistema, da qualunque uscita (cuffie, altoparlanti...).
         self.modo, self.stream, self.blocchi = modo, [], []
         disp = self.dispositivi_attuali()
-        info = sd.query_devices(None, "input")
+        mic = self.indice_microfono(leggi_impostazioni().get("microfono", ""))
+        info = sd.query_devices(mic, "input")
         buf, rate = [], int(info["default_samplerate"])
-        s = sd.InputStream(samplerate=rate, channels=int(info["max_input_channels"]),
+        s = sd.InputStream(samplerate=rate, channels=int(info["max_input_channels"]), device=mic,
                            callback=lambda data, *_, b=buf: b.append(data.copy()))
         s.start()
         self.stream.append(s)
