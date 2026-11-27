@@ -37,7 +37,7 @@ cd trascrittore-voxtral
 ./installa.sh
 ```
 
-Lo script crea l'ambiente Python, `~/Applications/Trascrittore.app` (con icona, cercabile da Spotlight) e registra il server MCP `trascrizioni` in Claude Code (se `claude` è installato).
+Lo script crea l'ambiente Python, `~/Applications/Trascrittore.app` (con icona, cercabile da Spotlight) e registra il server MCP `trascrittore` in Claude Code (se `claude` è installato).
 
 Al primo avvio macOS chiederà i permessi **Microfono**, **Registrazione schermo e audio di sistema** (solo audio delle call), **Accessibilità** e **Monitoraggio input** (scorciatoie e incolla automatico). Per le call usa le cuffie: altrimenti il microfono sente anche il cliente dalle casse.
 
@@ -57,14 +57,14 @@ Dopo l'installazione, in Claude Code puoi chiedere ad esempio:
 
 > dall'ultima call fammi l'elenco delle cose da fare e preparami la mail di riepilogo
 
-Il server viene caricato all'avvio di una sessione di Claude Code: apri una sessione nuova dopo l'installazione. Per controllare che sia attivo: `claude mcp list` (deve comparire `trascrizioni: ✔ Connected`).
+Il server viene caricato all'avvio di una sessione di Claude Code: apri una sessione nuova dopo l'installazione. Per controllare che sia attivo: `claude mcp list` (deve comparire `trascrittore: ✔ Connected`).
 
 Strumenti MCP: `elenca_trascrizioni`, `cerca_trascrizioni`, `leggi_trascrizione`, `modifica_trascrizione`, `crea_nota`.
 
 Registrazione manuale:
 
 ```bash
-claude mcp add trascrizioni -s user -- "$PWD/.venv/bin/python" "$PWD/mcp_server.py"
+claude mcp add trascrittore -s user -- "$PWD/.venv/bin/python" "$PWD/mcp_server.py"
 ```
 
 ## File

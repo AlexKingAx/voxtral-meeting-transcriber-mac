@@ -1,7 +1,7 @@
 """Server MCP per leggere, cercare e modificare le trascrizioni da Claude Code.
 
 Non carica il modello audio: legge solo i file .md dell'archivio, quindi pesa pochi MB.
-Registrazione:  claude mcp add trascrizioni -s user -- <venv>/bin/python <repo>/mcp_server.py
+Registrazione:  claude mcp add trascrittore -s user -- <venv>/bin/python <repo>/mcp_server.py
 """
 
 from mcp.server.mcpserver import MCPServer
@@ -9,8 +9,8 @@ from mcp.server.mcpserver import MCPServer
 import archivio
 
 mcp = MCPServer(
-    "trascrizioni",
-    instructions="Archivio locale delle trascrizioni di call, dettature e file audio fatte con Voxtral.",
+    "trascrittore",
+    instructions="Trascrittore: archivio locale delle trascrizioni di call, dettature e file audio fatte con Voxtral.",
 )
 
 

@@ -62,7 +62,8 @@ mdimport "$APP" 2>/dev/null || true
 if command -v claude >/dev/null; then
   echo "→ Server MCP per Claude Code"
   claude mcp remove trascrizioni -s user >/dev/null 2>&1 || true
-  claude mcp add trascrizioni -s user -- "$DIR/.venv/bin/python" "$DIR/mcp_server.py"
+  claude mcp remove trascrittore -s user >/dev/null 2>&1 || true
+  claude mcp add trascrittore -s user -- "$DIR/.venv/bin/python" "$DIR/mcp_server.py"
 fi
 
 echo "✓ Fatto. Cerca \"Trascrittore\" con Spotlight (⌘ Spazio) o aprila da ~/Applications."
