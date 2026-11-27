@@ -6,7 +6,7 @@ Trascrizione **100% locale** su Mac Apple Silicon di dettature, videocall e file
   - `⌃⌥D` dettatura: registra, trascrive e incolla il testo dove c'è il cursore
   - `⌃⌥C` call: registra la tua voce + l'audio della chiamata (Meet, Zoom, Teams…), senza BlackHole
   - "Trascrivi file audio…" per registrazioni esistenti
-- 🗂 **Archivio web** su `http://127.0.0.1:8765`: ricerca, filtri, modifica, eliminazione
+- 🗂 **Archivio in una finestra nativa** (si apre con l'app, niente browser): ricerca, filtri, modifica, eliminazione. Raggiungibile anche su `http://127.0.0.1:8765`
 - 🤖 **Server MCP** per Claude Code: elencare, cercare, leggere, correggere le trascrizioni e salvare note (es. riassunti delle call)
 
 ## Leggero
@@ -56,6 +56,7 @@ claude mcp add trascrizioni -s user -- "$PWD/.venv/bin/python" "$PWD/mcp_server.
 | `motore.py` | registrazione e trascrizione con Voxtral |
 | `archivio.py` | lettura/scrittura delle trascrizioni `.md` |
 | `web.py` + `archivio.html` | interfaccia archivio |
+| `finestra.py` | finestra nativa dell'archivio |
 | `mcp_server.py` | server MCP per Claude Code |
 | `installa.sh` | installazione completa |
 

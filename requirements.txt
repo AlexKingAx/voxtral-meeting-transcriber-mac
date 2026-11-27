@@ -6,3 +6,4 @@ pyperclip
 rumps
 flask
 mcp
+pywebview

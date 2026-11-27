@@ -5,7 +5,9 @@ Ctrl+Alt+C  call (microfono + audio di sistema, salvata in archivio)
 """
 
 import subprocess
+import sys
 import threading
+from pathlib import Path
 import webbrowser
 
 import pyperclip
@@ -31,7 +33,8 @@ class App(rumps.App):
             self.voce_stato, None,
             self.voce_dett, self.voce_call,
             rumps.MenuItem("Trascrivi file audio...", callback=self.importa), None,
-            rumps.MenuItem("Apri archivio", callback=lambda _: webbrowser.open(URL)),
+            rumps.MenuItem("Apri archivio", callback=lambda _: self.apri_finestra()),
+            rumps.MenuItem("Apri archivio nel browser", callback=lambda _: webbrowser.open(URL)),
             rumps.MenuItem("Apri cartella", callback=lambda _: subprocess.run(["open", archivio.CARTELLA])),
             None, rumps.MenuItem("Esci", callback=rumps.quit_application),
         ]
@@ -41,6 +44,14 @@ class App(rumps.App):
             "<ctrl>+<alt>+d": lambda: self.toggle("dettatura"),
             "<ctrl>+<alt>+c": lambda: self.toggle("call"),
         }).start()
+        self.finestra = None
+        threading.Timer(1.5, self.apri_finestra).start()  # all'apertura dell'app mostra subito l'archivio
+
+    def apri_finestra(self):
+        """Archivio in una finestra nativa (processo separato: la barra dei menu resta reattiva)."""
+        if self.finestra and self.finestra.poll() is None:
+            return
+        self.finestra = subprocess.Popen([sys.executable, str(Path(__file__).with_name("finestra.py")), URL])
 
     def stato(self, msg):
         self.voce_stato.title = msg
