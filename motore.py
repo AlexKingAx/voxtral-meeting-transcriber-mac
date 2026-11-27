@@ -22,6 +22,10 @@ CATTURA_SISTEMA = Path(__file__).with_name("audio_sistema")
 MINUTI_PRIMA_DI_LIBERARE = 10
 # Tenere il .wav delle call accanto alla trascrizione? (~2 MB al minuto)
 SALVA_AUDIO_CALL = False
+# Etichette dei due lati della call: la tua voce (microfono) e l'audio in arrivo (sistema)
+NOME_PROPRIETARIO = "Io"
+NOME_ESTERNO = "Cliente"
+RATE = 16000  # frequenza usata da Voxtral
 
 
 class Motore:
@@ -52,11 +56,13 @@ class Motore:
             self.on_stato("Pronto (modello a riposo)")
 
     def trascrivi_file(self, percorso) -> str:
+        """Trascrive un file audio o un array numpy a 16 kHz."""
         with self._lock:
             if getattr(self, "_timer", None):
                 self._timer.cancel()
             self._carica()
-            testo = self.model.generate(str(percorso), transcription_delay_ms=RITARDO_MS).text.strip()
+            sorgente = percorso if isinstance(percorso, np.ndarray) else str(percorso)
+            testo = self.model.generate(sorgente, transcription_delay_ms=RITARDO_MS).text.strip()
             self._timer = threading.Timer(MINUTI_PRIMA_DI_LIBERARE * 60, self._libera)
             self._timer.daemon = True
             self._timer.start()
@@ -129,37 +135,88 @@ class Motore:
         args = (self.blocchi, self.modo, on_fatto)
         threading.Thread(target=self._elabora, args=args, daemon=True).start()
 
+    @staticmethod
+    def _segmenti_parlato(audio, rate=RATE):
+        """Trova dove c'e' voce (in secondi) con una semplice soglia di energia."""
+        finestra = int(rate * 0.03)
+        n = len(audio) // finestra
+        if n == 0:
+            return []
+        energia = np.sqrt((audio[: n * finestra].reshape(n, finestra) ** 2).mean(axis=1))
+        soglia = max(0.01, 0.15 * np.percentile(energia, 95))
+        voce = energia > soglia
+        segmenti, inizio, silenzio = [], None, 0
+        for i, v in enumerate(voce):
+            if v:
+                inizio = i if inizio is None else inizio
+                silenzio = 0
+            elif inizio is not None:
+                silenzio += 1
+                if silenzio * 0.03 > 0.9:  # pausa > 0,9 s: fine della frase
+                    segmenti.append((inizio, i - silenzio + 1))
+                    inizio, silenzio = None, 0
+        if inizio is not None:
+            segmenti.append((inizio, n))
+        risultato = []
+        for a, b in segmenti:
+            if (b - a) * 0.03 < 0.4:  # rumori brevi
+                continue
+            a_s, b_s = max(0, a * 0.03 - 0.2), b * 0.03 + 0.3
+            while b_s - a_s > 30:  # pezzi lunghi: blocchi da 30 s
+                risultato.append((a_s, a_s + 30))
+                a_s += 30
+            risultato.append((a_s, b_s))
+        return risultato
+
     def _elabora(self, sorgenti, modo, on_fatto):
-        rate = 16000  # frequenza usata da Voxtral
+        # Ogni sorgente a 16 kHz mono e volume pieno, tenendo traccia di chi e' (0 = microfono, 1 = sistema)
         tracce = []
-        for buf, r in sorgenti:
+        for chi, (buf, r) in enumerate(sorgenti):
             if not buf:
                 continue
             mono = np.concatenate(buf).mean(axis=1)
-            n = int(len(mono) * rate / r)
-            mono = np.interp(np.linspace(0, len(mono) - 1, n), np.arange(len(mono)), mono)
+            n = int(len(mono) * RATE / r)
+            mono = np.interp(np.linspace(0, len(mono) - 1, n), np.arange(len(mono)), mono).astype(np.float32)
             picco = np.abs(mono).max()
-            tracce.append(mono / picco if picco > 0.01 else mono)  # ogni sorgente a volume pieno
+            tracce.append((chi, mono / picco * 0.9 if picco > 0.01 else mono))
         if not tracce:
             self.on_stato("Pronto")
             return
-        audio = np.zeros(max(len(t) for t in tracce))
-        for t in tracce:
-            audio[:len(t)] += t
-        audio = audio / max(np.abs(audio).max(), 1e-9) * 0.9
         stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        wav = archivio.CARTELLA / f"{modo}_{stamp}.wav"
-        sf.write(wav, audio, rate)
-        self.on_stato(f"Trascrivo {len(audio) / rate:.0f}s...")
-        testo = self.trascrivi_file(wav)
+        durata = max(len(t) for _, t in tracce) / RATE
+        self.on_stato(f"Trascrivo {durata:.0f}s...")
 
         if modo == "dettatura":
-            wav.unlink()
+            testo = self.trascrivi_file(tracce[0][1])
             id_ = archivio.crea("dettatura", testo)
         else:
-            if not SALVA_AUDIO_CALL:
-                wav.unlink()
+            testo = self._trascrivi_call(tracce)
             id_ = f"call_{stamp}"
+            if SALVA_AUDIO_CALL:
+                misto = np.zeros(max(len(t) for _, t in tracce), dtype=np.float32)
+                for _, t in tracce:
+                    misto[: len(t)] += t
+                sf.write(archivio.CARTELLA / f"{id_}.wav", misto / max(np.abs(misto).max(), 1e-9) * 0.9, RATE)
             archivio.salva(id_, f"Call del {stamp[:10]} {stamp[11:].replace('-', ':')}", testo)
         self.on_stato("Pronto")
         on_fatto(modo, testo, id_)
+
+    def _trascrivi_call(self, tracce):
+        """Trascrive separatamente le due voci e le mette in ordine di tempo con l'etichetta di chi parla."""
+        nomi = {0: NOME_PROPRIETARIO, 1: NOME_ESTERNO}
+        battute = []
+        for chi, audio in tracce:
+            for a, b in self._segmenti_parlato(audio):
+                pezzo = audio[int(a * RATE): int(b * RATE)]
+                testo = self.trascrivi_file(pezzo)
+                if testo:
+                    battute.append((a, nomi[chi], testo))
+        battute.sort()
+        righe, ultimo = [], None
+        for t, nome, testo in battute:
+            if nome == ultimo:  # stessa persona che continua: unisco
+                righe[-1] += " " + testo
+            else:
+                righe.append(f"**{nome}** [{int(t // 60):02d}:{int(t % 60):02d}]: {testo}")
+            ultimo = nome
+        return "\n\n".join(righe)

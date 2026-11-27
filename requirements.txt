@@ -3,7 +3,6 @@ sounddevice
 soundfile
 pynput
 pyperclip
-rumps
 flask
 mcp
 pywebview

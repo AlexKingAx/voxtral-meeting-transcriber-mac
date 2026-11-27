@@ -1,17 +1,15 @@
-"""Trascrittore: app nella barra dei menu + archivio web su http://127.0.0.1:8765
+"""Trascrittore: app con finestra (nel Dock) + scorciatoie globali.
 
 Ctrl+Alt+D  dettatura (incolla il testo dove c'e' il cursore e lo salva in archivio)
-Ctrl+Alt+C  call (microfono + audio di sistema, salvata in archivio)
+Ctrl+Alt+C  call (la tua voce + audio in arrivo, salvata in archivio con Io / Cliente)
+Chiudere la finestra la riduce nel Dock: le scorciatoie restano attive. Cmd+Q per uscire.
 """
 
 import subprocess
-import sys
 import threading
-from pathlib import Path
-import webbrowser
 
 import pyperclip
-import rumps
+import webview
 from pynput import keyboard
 
 import archivio
@@ -22,40 +20,20 @@ PORTA = 8765
 URL = f"http://127.0.0.1:{PORTA}"
 
 
-class App(rumps.App):
-    def __init__(self):
-        super().__init__("🎙", quit_button=None)
-        self.motore = Motore(on_stato=self.stato)
-        self.voce_stato = rumps.MenuItem("Avvio...")
-        self.voce_dett = rumps.MenuItem("Dettatura  (⌃⌥D)", callback=lambda _: self.toggle("dettatura"))
-        self.voce_call = rumps.MenuItem("Registra call  (⌃⌥C)", callback=lambda _: self.toggle("call"))
-        self.menu = [
-            self.voce_stato, None,
-            self.voce_dett, self.voce_call,
-            rumps.MenuItem("Trascrivi file audio...", callback=self.importa), None,
-            rumps.MenuItem("Apri archivio", callback=lambda _: self.apri_finestra()),
-            rumps.MenuItem("Apri archivio nel browser", callback=lambda _: webbrowser.open(URL)),
-            rumps.MenuItem("Apri cartella", callback=lambda _: subprocess.run(["open", archivio.CARTELLA])),
-            None, rumps.MenuItem("Esci", callback=rumps.quit_application),
-        ]
-        self.stato("Pronto (il modello si carica al primo uso)")
-        threading.Thread(target=web.avvia, args=(PORTA, self.motore, self.toggle), daemon=True).start()
-        keyboard.GlobalHotKeys({
-            "<ctrl>+<alt>+d": lambda: self.toggle("dettatura"),
-            "<ctrl>+<alt>+c": lambda: self.toggle("call"),
-        }).start()
-        self.finestra = None
-        threading.Timer(1.5, self.apri_finestra).start()  # all'apertura dell'app mostra subito l'archivio
+def notifica(titolo, testo):
+    testo = testo.replace('"', "'")[:150]
+    subprocess.run(["osascript", "-e", f'display notification "{testo}" with title "{titolo}"'])
 
-    def apri_finestra(self):
-        """Archivio in una finestra nativa (processo separato: la barra dei menu resta reattiva)."""
-        if self.finestra and self.finestra.poll() is None:
-            return
-        self.finestra = subprocess.Popen([sys.executable, str(Path(__file__).with_name("finestra.py")), URL])
+
+class App:
+    def __init__(self):
+        self.motore = Motore(on_stato=self.stato)
+        self.messaggio = "Pronto"
+        self.dalla_finestra = False
+        self.esci = False
 
     def stato(self, msg):
-        self.voce_stato.title = msg
-        self.title = "🔴" if msg.startswith("●") else ("⏳" if msg.startswith(("Trascrivo", "Caric")) else "🎙")
+        self.messaggio = msg
 
     def toggle(self, modo, dalla_finestra=False):
         if not self.motore.in_registrazione:
@@ -65,21 +43,18 @@ class App(rumps.App):
             self.motore.ferma(self.fatto)
 
     def fatto(self, modo, testo, id_):
-        # Dettatura dal pulsante: niente incolla automatico (finirebbe nella finestra), resta in archivio + appunti
-        if modo == "dettatura" and getattr(self, "dalla_finestra", False):
+        if modo == "dettatura":
             pyperclip.copy(testo)
-        elif modo == "dettatura":
-            pyperclip.copy(testo)
-            k = keyboard.Controller()
-            with k.pressed(keyboard.Key.cmd):
-                k.tap("v")
+            if not self.dalla_finestra:  # dal pulsante non incollo: finirebbe nella finestra stessa
+                k = keyboard.Controller()
+                with k.pressed(keyboard.Key.cmd):
+                    k.tap("v")
         else:
-            rumps.notification("Call trascritta", "", testo[:120] or "(nessun parlato)")
+            notifica("Call trascritta", testo or "(nessun parlato)")
 
-    def importa(self, _):
+    def importa(self):
         script = 'POSIX path of (choose file with prompt "Scegli un file audio o video da trascrivere")'
-        r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
-        percorso = r.stdout.strip()
+        percorso = subprocess.run(["osascript", "-e", script], capture_output=True, text=True).stdout.strip()
         if not percorso:
             return
 
@@ -89,10 +64,29 @@ class App(rumps.App):
             nome = percorso.rsplit("/", 1)[-1]
             archivio.crea("file", testo, titolo=nome)
             self.stato("Pronto")
-            rumps.notification("File trascritto", nome, testo[:120])
+            notifica("File trascritto", nome)
 
         threading.Thread(target=lavora, daemon=True).start()
 
+    def avvia(self):
+        web.APP = self
+        threading.Thread(target=web.avvia, args=(PORTA, self.motore, self.toggle), daemon=True).start()
+        keyboard.GlobalHotKeys({
+            "<ctrl>+<alt>+d": lambda: self.toggle("dettatura"),
+            "<ctrl>+<alt>+c": lambda: self.toggle("call"),
+        }).start()
+
+        finestra = webview.create_window("Trascrittore", URL, width=1100, height=740, min_size=(720, 480))
+
+        def chiusura():
+            if self.esci:
+                return True
+            finestra.minimize()  # resta nel Dock: un clic sull'icona la riapre
+            return False
+
+        finestra.events.closing += chiusura
+        webview.start()
+
 
 if __name__ == "__main__":
-    App().run()
+    App().avvia()

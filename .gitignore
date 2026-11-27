@@ -4,3 +4,5 @@ __pycache__/
 *.aiff
 .DS_Store
 audio_sistema
+icona/icona.png
+icona/Trascrittore.icns

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trascrizioni</title>
+<title>Trascrittore</title>
 <style>
   :root {
     --bg: #f6f5f2; --panel: #ffffff; --line: #e4e1da; --text: #1d1c1a; --muted: #7a766d;
@@ -44,6 +44,12 @@
   .barra button.primario { background: var(--accent); color: #fff; border-color: transparent; }
   .barra button.elimina { color: var(--danger); }
   audio { height: 34px; }
+  .testata { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .testata h1 { margin: 0; }
+  .azioni { display: flex; gap: 4px; }
+  .azioni button { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text);
+         border-radius: 7px; padding: 4px 8px; cursor: pointer; }
+  .azioni button:hover { border-color: var(--accent); }
   .registra { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 12px; }
   .pulsanti { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
   .pulsanti button { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--line); background: var(--panel);
@@ -65,14 +71,19 @@
 <body>
 <aside>
   <div class="top">
-    <h1>🎙 Trascrizioni</h1>
+    <div class="testata"><h1>🎙 Trascrittore</h1>
+      <div class="azioni">
+        <button id="btn-file" title="Trascrivi un file audio o video">📂 File</button>
+        <button id="btn-cartella" title="Apri la cartella delle trascrizioni">🗂</button>
+        <button id="btn-esci" title="Chiudi Trascrittore (le scorciatoie smettono di funzionare)">⏻</button>
+      </div></div>
     <div class="registra">
       <div class="pulsanti">
         <button id="btn-dettatura" data-modo="dettatura">🎙 Dettatura</button>
         <button id="btn-call" data-modo="call">📞 Registra call</button>
       </div>
-      <div class="onda"><span>La tua voce</span><canvas id="g-voce"></canvas></div>
-      <div class="onda"><span>Audio in arrivo</span><canvas id="g-ascolto"></canvas></div>
+      <div class="onda"><span>Io</span><canvas id="g-voce"></canvas></div>
+      <div class="onda"><span>Cliente</span><canvas id="g-ascolto"></canvas></div>
       <div class="rec-stato" id="rec-stato">Pronto</div>
     </div>
     <input type="search" id="q" placeholder="Cerca nel testo…">
@@ -172,7 +183,7 @@ async function dispositivi() {
     const d = await (await fetch("/api/stato")).json();
     const el = $("#dispositivi");
     el.innerHTML = `${d.registrazione ? `<div class="rec">● Registrazione ${d.registrazione} in corso</div>` : ""}
-      <div>🎙 Microfono: <b></b></div><div>🔊 Audio in arrivo da: <b></b></div>`;
+      <div>🎙 Io (microfono): <b></b></div><div>🔊 Cliente (audio da): <b></b></div><div>Scorciatoie: ⌃⌥D dettatura · ⌃⌥C call</div>`;
     const b = el.querySelectorAll("b");
     b[0].textContent = d.microfono;
     b[1].textContent = d.uscita;
@@ -215,7 +226,7 @@ async function aggiornaLivelli() {
       const s = Math.floor((Date.now() - inizio) / 1000);
       st.textContent = `● Registrazione ${regAttiva} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     } else {
-      st.textContent = staTrascrivendo ? "Trascrizione in corso… comparirà nell'elenco" : "Pronto";
+      st.textContent = d.stato || "Pronto";
     }
     st.classList.toggle("on", !!regAttiva);
   } catch {}
@@ -236,6 +247,11 @@ document.querySelectorAll(".pulsanti button").forEach(b => b.onclick = async () 
   aggiornaLivelli();
 });
 setInterval(aggiornaLivelli, 80);
+$("#btn-file").onclick = () => fetch("/api/importa", { method: "POST" });
+$("#btn-cartella").onclick = () => fetch("/api/cartella", { method: "POST" });
+$("#btn-esci").onclick = () => {
+  if (confirm("Chiudere Trascrittore? Le scorciatoie ⌃⌥D e ⌃⌥C smetteranno di funzionare.")) fetch("/api/esci", { method: "POST" });
+};
 
 carica(); dispositivi();
 setInterval(() => { if (!$("#q").value) carica(); dispositivi(); }, 5000);

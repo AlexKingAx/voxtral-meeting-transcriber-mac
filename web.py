@@ -63,13 +63,36 @@ def stato():
 
 
 TOGGLE = None  # funzione dell'app che avvia/ferma una registrazione
+APP = None     # l'app, per stato, importazione file ed uscita
 
 
 @app.get("/api/livelli")
 def livelli():
     if MOTORE is None:
-        return jsonify({"voce": 0, "ascolto": 0, "registrazione": None})
-    return jsonify({**MOTORE.livelli(), "registrazione": MOTORE.modo if MOTORE.in_registrazione else None})
+        return jsonify({"voce": 0, "ascolto": 0, "registrazione": None, "stato": "Pronto"})
+    return jsonify({**MOTORE.livelli(), "registrazione": MOTORE.modo if MOTORE.in_registrazione else None,
+                    "stato": APP.messaggio if APP else ""})
+
+
+@app.post("/api/importa")
+def importa():
+    APP.importa()
+    return "", 204
+
+
+@app.post("/api/cartella")
+def cartella():
+    import subprocess
+    subprocess.run(["open", archivio.CARTELLA])
+    return "", 204
+
+
+@app.post("/api/esci")
+def esci():
+    import os
+    import threading
+    threading.Timer(0.3, lambda: os._exit(0)).start()
+    return "", 204
 
 
 @app.post("/api/registra")

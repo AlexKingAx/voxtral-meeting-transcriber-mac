@@ -2,12 +2,22 @@
 
 Trascrizione **100% locale** su Mac Apple Silicon di dettature, videocall e file audio, con il modello open di Mistral **Voxtral Mini 4B Realtime** (feb. 2026) via [MLX](https://github.com/Blaizzy/mlx-audio). Nessun audio lascia il Mac.
 
-- 🎙 **App nella barra dei menu** con scorciatoie globali
-  - `⌃⌥D` dettatura: registra, trascrive e incolla il testo dove c'è il cursore
-  - `⌃⌥C` call: registra la tua voce + l'audio della chiamata (Meet, Zoom, Teams…), senza BlackHole
-  - "Trascrivi file audio…" per registrazioni esistenti
-- 🗂 **Archivio in una finestra nativa** (si apre con l'app, niente browser): ricerca, filtri, modifica, eliminazione. Raggiungibile anche su `http://127.0.0.1:8765`
+- 🪟 **App Trascrittore** con icona nel Dock: la trovi cercando "Trascrittore" con Spotlight (⌘ Spazio)
+  - pulsanti **Dettatura** e **Registra call** con grafici audio in tempo reale (Io / Cliente)
+  - scorciatoie globali da qualsiasi app: `⌃⌥D` dettatura (incolla dove c'è il cursore), `⌃⌥C` call
+  - trascrizione di file audio o video esistenti
+  - chiudendo la finestra l'app resta nel Dock e le scorciatoie continuano a funzionare
+- 🗣 **Chi parla**: nelle call la tua voce è etichettata **Io**, l'audio in arrivo **Cliente**, con l'orario di ogni battuta (nomi modificabili in `motore.py`)
+- 🗂 **Archivio** con ricerca, filtri, modifica ed eliminazione (anche su `http://127.0.0.1:8765`)
 - 🤖 **Server MCP** per Claude Code: elencare, cercare, leggere, correggere le trascrizioni e salvare note (es. riassunti delle call)
+
+Esempio di call trascritta:
+
+```
+**Io** [00:00]: Buongiorno, le ho mandato il preventivo ieri.
+
+**Cliente** [00:03]: Perfetto, lo guardo e le rispondo entro venerdì.
+```
 
 ## Leggero
 
@@ -26,9 +36,9 @@ cd trascrittore-voxtral
 ./installa.sh
 ```
 
-Lo script crea l'ambiente Python, `~/Applications/Trascrittore.app` e registra il server MCP `trascrizioni` in Claude Code (se `claude` è installato).
+Lo script crea l'ambiente Python, `~/Applications/Trascrittore.app` (con icona, cercabile da Spotlight) e registra il server MCP `trascrizioni` in Claude Code (se `claude` è installato).
 
-Al primo avvio macOS chiederà i permessi **Microfono**, **Accessibilità** e **Monitoraggio input** (per le scorciatoie e l'incolla automatico).
+Al primo avvio macOS chiederà i permessi **Microfono**, **Registrazione schermo e audio di sistema** (solo audio delle call), **Accessibilità** e **Monitoraggio input** (scorciatoie e incolla automatico). Per le call usa le cuffie: altrimenti il microfono sente anche il cliente dalle casse.
 
 ### Audio delle videocall
 
@@ -52,11 +62,12 @@ claude mcp add trascrizioni -s user -- "$PWD/.venv/bin/python" "$PWD/mcp_server.
 
 | File | Cosa fa |
 |---|---|
-| `app.py` | app barra dei menu, scorciatoie, avvio archivio web |
+| `app.py` | app con finestra, scorciatoie, avvio archivio |
 | `motore.py` | registrazione e trascrizione con Voxtral |
 | `archivio.py` | lettura/scrittura delle trascrizioni `.md` |
 | `web.py` + `archivio.html` | interfaccia archivio |
-| `finestra.py` | finestra nativa dell'archivio |
+| `audio_sistema.swift` | cattura dell'audio in arrivo (ScreenCaptureKit) |
+| `icona/` | icona dell'app |
 | `mcp_server.py` | server MCP per Claude Code |
 | `installa.sh` | installazione completa |
 
