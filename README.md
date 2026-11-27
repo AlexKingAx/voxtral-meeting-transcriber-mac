@@ -4,6 +4,8 @@
 
 **100% local** transcription of dictation, video calls and audio files on Apple Silicon Macs, using Mistral's open model **Voxtral Mini 4B Realtime** (Feb 2026) via [MLX](https://github.com/Blaizzy/mlx-audio). No audio ever leaves your Mac.
 
+![Conversation view: each turn in its own bubble, orange for you and blue for the client](docs/screenshots/conversation.png)
+
 - 🪟 **Trascrittore app** with its own Dock icon: find it by typing "Trascrittore" in Spotlight (⌘ Space)
   - **Dictation** and **Record call** buttons with live audio meters (Me / Client)
   - global shortcuts from any app: `⌃⌥D` dictation (pastes at the cursor), `⌃⌥C` call
@@ -22,6 +24,14 @@ Example of a transcribed call:
 
 **Client** [00:03]: Great, I'll look at it and get back to you by Friday.
 ```
+
+## Screenshots
+
+| Recording a call (live meters for you and the client) | Dark mode |
+|---|---|
+| ![Recording a call with live audio meters](docs/screenshots/recording.png) | ![Conversation view in dark mode](docs/screenshots/conversation-dark.png) |
+
+*Screenshots use fictional demo conversations.*
 
 ## Lightweight
 

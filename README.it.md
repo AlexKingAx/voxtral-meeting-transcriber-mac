@@ -4,6 +4,8 @@
 
 Trascrizione **100% locale** su Mac Apple Silicon di dettature, videocall e file audio, con il modello open di Mistral **Voxtral Mini 4B Realtime** (feb. 2026) via [MLX](https://github.com/Blaizzy/mlx-audio). Nessun audio lascia il Mac.
 
+![Vista conversazione: ogni battuta in una nuvoletta, arancio per te e azzurro per il cliente](docs/screenshots/conversazione.png)
+
 - 🪟 **App Trascrittore** con icona nel Dock: la trovi cercando "Trascrittore" con Spotlight (⌘ Spazio)
   - pulsanti **Dettatura** e **Registra call** con grafici audio in tempo reale (Io / Cliente)
   - scorciatoie globali da qualsiasi app: `⌃⌥D` dettatura (incolla dove c'è il cursore), `⌃⌥C` call
@@ -22,6 +24,14 @@ Esempio di call trascritta:
 
 **Cliente** [00:03]: Perfetto, lo guardo e le rispondo entro venerdì.
 ```
+
+## Screenshot
+
+| Registrazione di una call (grafici in tempo reale per te e il cliente) | Modalità scura |
+|---|---|
+| ![Registrazione di una call con i grafici audio](docs/screenshots/recording.png) | ![Vista conversazione in modalità scura](docs/screenshots/conversation-dark.png) |
+
+*Gli screenshot usano conversazioni dimostrative inventate.*
 
 ## Leggero
 

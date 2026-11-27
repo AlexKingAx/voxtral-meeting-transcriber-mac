@@ -3,11 +3,12 @@
 Usato dall'app, dall'interfaccia web e dal server MCP, cosi' tutti vedono gli stessi file.
 """
 
+import os
 import re
 from datetime import datetime
 from pathlib import Path
 
-CARTELLA = Path.home() / "Documents" / "Trascrizioni"
+CARTELLA = Path(os.environ.get("TRASCRITTORE_CARTELLA", Path.home() / "Documents" / "Trascrizioni"))
 CARTELLA.mkdir(parents=True, exist_ok=True)
 
 _ID_VALIDO = re.compile(r"^[\w\-. ]+$")

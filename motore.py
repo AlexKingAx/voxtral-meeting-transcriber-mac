@@ -1,6 +1,7 @@
 """Registrazione audio e trascrizione locale con Voxtral (MLX)."""
 
 import json
+import os
 import subprocess
 import threading
 import time
@@ -29,7 +30,8 @@ SALVA_AUDIO_CALL = False
 # (testi e nomi tradotti in lingua.py: "Me/Client" o "Io/Cliente" secondo la lingua dell'app)
 RATE = 16000  # frequenza usata da Voxtral
 # Impostazioni salvate (es. microfono scelto)
-IMPOSTAZIONI = Path.home() / "Library" / "Application Support" / "Trascrittore" / "impostazioni.json"
+IMPOSTAZIONI = Path(os.environ.get("TRASCRITTORE_IMPOSTAZIONI",
+                                  Path.home() / "Library" / "Application Support" / "Trascrittore" / "impostazioni.json"))
 
 
 def leggi_impostazioni() -> dict:

@@ -1,6 +1,7 @@
 """Archivio web locale: elenco, ricerca, modifica, eliminazione e ascolto delle trascrizioni."""
 
 import logging
+import os
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_file
@@ -10,7 +11,8 @@ import archivio
 app = Flask(__name__)
 logging.getLogger("werkzeug").setLevel(logging.ERROR)
 PAGINA = Path(__file__).with_name("archivio.html")
-CONSENTITI = {"127.0.0.1:8765", "localhost:8765"}
+PORTA = int(os.environ.get("TRASCRITTORE_PORTA", 8765))
+CONSENTITI = {f"127.0.0.1:{PORTA}", f"localhost:{PORTA}"}
 
 
 @app.before_request
@@ -79,7 +81,7 @@ APP = None     # l'app, per stato, importazione file ed uscita
 @app.get("/api/livelli")
 def livelli():
     if MOTORE is None:
-        return jsonify({"voce": 0, "ascolto": 0, "registrazione": None, "stato": "Pronto"})
+        return jsonify({"voce": 0, "ascolto": 0, "registrazione": None, "stato": ""})
     return jsonify({**MOTORE.livelli(), "registrazione": MOTORE.modo if MOTORE.in_registrazione else None,
                     "stato": _traduci_stato(APP.messaggio) if APP else ""})
 
@@ -157,4 +159,4 @@ def avvia(porta, motore=None, toggle=None):
 
 
 if __name__ == "__main__":
-    avvia(8765)
+    avvia(PORTA)
