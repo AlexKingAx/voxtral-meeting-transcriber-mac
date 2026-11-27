@@ -12,6 +12,7 @@ import sounddevice as sd
 import soundfile as sf
 
 import archivio
+from lingua import t, titolo
 
 # Ultimo Voxtral con pesi scaricabili (feb. 2026), conversione 4 bit: ~4 GB di RAM.
 # (Il repo "6bit" di mlx-community e' rotto: trascrive parole ripetute a caso.)
@@ -25,8 +26,7 @@ MINUTI_PRIMA_DI_LIBERARE = 10
 # Tenere il .wav delle call accanto alla trascrizione? (~2 MB al minuto)
 SALVA_AUDIO_CALL = False
 # Etichette dei due lati della call: la tua voce (microfono) e l'audio in arrivo (sistema)
-NOME_PROPRIETARIO = "Io"
-NOME_ESTERNO = "Cliente"
+# (testi e nomi tradotti in lingua.py: "Me/Client" o "Io/Cliente" secondo la lingua dell'app)
 RATE = 16000  # frequenza usata da Voxtral
 # Impostazioni salvate (es. microfono scelto)
 IMPOSTAZIONI = Path.home() / "Library" / "Application Support" / "Trascrittore" / "impostazioni.json"
@@ -57,7 +57,7 @@ class Motore:
     def _carica(self):
         if self.model is None:
             from mlx_audio.stt.utils import load_model
-            self.on_stato("Caricamento modello...")
+            self.on_stato(t("loading"))
             self.model = load_model(MODELLO)
 
     def _libera(self):
@@ -69,7 +69,7 @@ class Motore:
             self.model = None
             gc.collect()
             mx.clear_cache()
-            self.on_stato("Pronto (modello a riposo)")
+            self.on_stato(t("ready_idle"))
 
     def trascrivi_file(self, percorso) -> str:
         """Trascrive un file audio o un array numpy a 16 kHz."""
@@ -154,7 +154,7 @@ class Motore:
             self.processo = subprocess.Popen([str(CATTURA_SISTEMA)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             threading.Thread(target=self._leggi_sistema, args=(self.processo, sys_buf), daemon=True).start()
             self.blocchi.append((sys_buf, 16000))
-        self.on_stato(f"● Registro {modo} · 🎙 {disp['microfono']}")
+        self.on_stato(t("recording", mode=t(f"mode_{modo}"), mic=disp["microfono"]))
 
     def _leggi_sistema(self, proc, buf):
         resto = b""
@@ -170,7 +170,7 @@ class Motore:
             buf.append(np.frombuffer(dati[:n], dtype=np.float32).reshape(-1, 1))
         if proc.wait() not in (0, -15):
             errore = proc.stderr.read().decode(errors="ignore").strip()
-            self.on_stato("Audio di sistema non disponibile: " + errore[:80])
+            self.on_stato(t("system_unavailable", err=errore[:80]))
 
     def ferma(self, on_fatto):
         """Ferma e trascrive in background. on_fatto(modo, testo, id)."""
@@ -231,11 +231,11 @@ class Motore:
             picco = np.abs(mono).max()
             tracce.append((chi, mono / picco * 0.9 if picco > 0.01 else mono))
         if not tracce:
-            self.on_stato("Pronto")
+            self.on_stato(t("ready"))
             return
         stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         durata = max(len(t) for _, t in tracce) / RATE
-        self.on_stato(f"Trascrivo {durata:.0f}s...")
+        self.on_stato(t("transcribing", sec=f"{durata:.0f}"))
 
         if modo == "dettatura":
             testo = self.trascrivi_file(tracce[0][1])
@@ -248,13 +248,13 @@ class Motore:
                 for _, t in tracce:
                     misto[: len(t)] += t
                 sf.write(archivio.CARTELLA / f"{id_}.wav", misto / max(np.abs(misto).max(), 1e-9) * 0.9, RATE)
-            archivio.salva(id_, f"Call del {stamp[:10]} {stamp[11:].replace('-', ':')}", testo)
-        self.on_stato("Pronto")
+            archivio.salva(id_, titolo("call", stamp), testo)
+        self.on_stato(t("ready"))
         on_fatto(modo, testo, id_)
 
     def _trascrivi_call(self, tracce):
         """Trascrive separatamente le due voci e le mette in ordine di tempo con l'etichetta di chi parla."""
-        nomi = {0: NOME_PROPRIETARIO, 1: NOME_ESTERNO}
+        nomi = {0: t("me"), 1: t("client")}
         battute = []
         for chi, audio in tracce:
             segmenti = self._segmenti_parlato(audio)
@@ -277,6 +277,5 @@ class Motore:
         # Avviso se dal lato Cliente non e' arrivato nulla (permesso mancante o nessun audio dal Mac)
         cliente = next((a for chi, a in tracce if chi == 1), None)
         if cliente is None or np.abs(cliente).max() < 0.001:
-            righe.append(f"> ⚠️ Nessun audio dal lato {NOME_ESTERNO}. Controlla il permesso "
-                         "\"Registrazione schermo e audio di sistema\" per Trascrittore.")
+            righe.append(t("no_client_audio", client=t("client")))
         return "\n\n".join(righe)

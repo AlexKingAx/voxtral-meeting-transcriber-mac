@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -91,6 +91,9 @@
   .dispositivi { border-top: 1px solid var(--line); padding: 10px 16px; font-size: 12px; color: var(--muted); line-height: 1.7; }
   .dispositivi b { color: var(--text); font-weight: 600; }
   .dispositivi .rec { color: var(--danger); font-weight: 600; }
+  .lingua { display: flex; align-items: center; gap: 6px; padding: 0 16px 12px; font-size: 12px; color: var(--muted); }
+  .lingua select { font: inherit; font-size: 12px; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+         border-radius: 6px; padding: 3px 6px; }
   .vuoto { margin: auto; color: var(--muted); text-align: center; }
   @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr; } main { padding: 16px; } }
 </style>
@@ -100,37 +103,96 @@
   <div class="top">
     <div class="testata"><h1>🎙 Trascrittore</h1>
       <div class="azioni">
-        <button id="btn-file" title="Trascrivi un file audio o video">📂 File</button>
-        <button id="btn-cartella" title="Apri la cartella delle trascrizioni">🗂</button>
-        <button id="btn-esci" title="Chiudi Trascrittore (le scorciatoie smettono di funzionare)">⏻</button>
+        <button id="btn-file" data-i18n="btn_file" data-i18n-title="tip_file">📂 File</button>
+        <button id="btn-cartella" data-i18n-title="tip_folder">🗂</button>
+        <button id="btn-esci" data-i18n-title="tip_quit">⏻</button>
       </div></div>
     <div class="registra">
       <div class="pulsanti">
-        <button id="btn-dettatura" data-modo="dettatura">🎙 Dettatura</button>
-        <button id="btn-call" data-modo="call">📞 Registra call</button>
+        <button id="btn-dettatura" data-modo="dettatura"></button>
+        <button id="btn-call" data-modo="call"></button>
       </div>
-      <div class="onda"><span>Io</span><canvas id="g-voce"></canvas></div>
-      <div class="onda"><span>Cliente</span><canvas id="g-ascolto"></canvas></div>
-      <div class="rec-stato" id="rec-stato">Pronto</div>
+      <div class="onda"><span data-i18n="me"></span><canvas id="g-voce"></canvas></div>
+      <div class="onda"><span data-i18n="client"></span><canvas id="g-ascolto"></canvas></div>
+      <div class="rec-stato" id="rec-stato"></div>
       <div class="mic">
-        <select id="mic" title="Microfono da usare per la tua voce"></select>
-        <button id="prova-mic" title="Parla per 2 secondi: misura quanto ti sente">Prova</button>
+        <select id="mic" data-i18n-title="tip_mic"></select>
+        <button id="prova-mic" data-i18n="test" data-i18n-title="tip_test"></button>
       </div>
       <div class="mic-esito" id="mic-esito"></div>
     </div>
-    <input type="search" id="q" placeholder="Cerca nel testo…">
+    <input type="search" id="q" data-i18n-ph="search">
     <div class="filtri" id="filtri">
-      <button data-t="" class="on">Tutte</button><button data-t="call">Call</button>
-      <button data-t="dettatura">Dettature</button><button data-t="file">File</button><button data-t="nota">Note</button>
+      <button data-t="" class="on" data-i18n="f_all"></button><button data-t="call" data-i18n="f_call"></button>
+      <button data-t="dettatura" data-i18n="f_dict"></button><button data-t="file" data-i18n="f_file"></button><button data-t="nota" data-i18n="f_note"></button>
     </div>
   </div>
   <ul id="lista"></ul>
   <div class="dispositivi" id="dispositivi"></div>
+  <div class="lingua"><span>🌐</span><select id="lingua"></select></div>
 </aside>
-<main id="editor"><div class="vuoto">Seleziona una trascrizione</div></main>
+<main id="editor"><div class="vuoto" data-i18n="select"></div></main>
 
 <script>
 const $ = s => document.querySelector(s);
+
+// --- Lingua / Language: inglese e italiano, default = lingua di sistema ---
+const L = {
+  en: { btn_file: "📂 File", tip_file: "Transcribe an audio or video file", tip_folder: "Open the transcripts folder",
+        tip_quit: "Quit Trascrittore (shortcuts stop working)", dictation: "🎙 Dictation", call: "📞 Record call",
+        stop: "■ Stop", me: "Me", client: "Client", ready: "Ready", tip_mic: "Microphone used for your voice",
+        test: "Test", tip_test: "Speak for 2 seconds: measures how well it hears you", search: "Search transcripts…",
+        f_all: "All", f_call: "Calls", f_dict: "Dictations", f_file: "Files", f_note: "Notes",
+        select: "Select a transcript", none: "No transcripts", unsaved_confirm: "You have unsaved changes. Continue?",
+        conversation: "💬 Conversation", text: "✏️ Text", copy: "Copy", delete: "Delete", save: "Save",
+        words: "words", unsaved: "unsaved changes", delete_confirm: "Permanently delete this transcript (and its audio)?",
+        mac_default: "Mac default", recording: "Recording", rec_now: "recording in progress",
+        mic_label: "Me (microphone)", out_label: "Client (audio from)", shortcuts: "Shortcuts: ⌃⌥D dictation · ⌃⌥C call",
+        saved_mic: "Saved: using", speak_now: "Speak now…", stop_first: "Stop the recording first",
+        mic_ok: "✅ Hears you well", mic_low: "⚠️ Hears you faintly: move closer or pick another mic",
+        mic_none: "❌ Can't hear you: pick another microphone",
+        quit_confirm: "Quit Trascrittore? The ⌃⌥D and ⌃⌥C shortcuts will stop working.",
+        system: "System", t_call: "call", t_dettatura: "dictation", t_file: "file", t_nota: "note", mode_call: "call", mode_dettatura: "dictation" },
+  it: { btn_file: "📂 File", tip_file: "Trascrivi un file audio o video", tip_folder: "Apri la cartella delle trascrizioni",
+        tip_quit: "Chiudi Trascrittore (le scorciatoie smettono di funzionare)", dictation: "🎙 Dettatura", call: "📞 Registra call",
+        stop: "■ Ferma", me: "Io", client: "Cliente", ready: "Pronto", tip_mic: "Microfono da usare per la tua voce",
+        test: "Prova", tip_test: "Parla per 2 secondi: misura quanto ti sente", search: "Cerca nel testo…",
+        f_all: "Tutte", f_call: "Call", f_dict: "Dettature", f_file: "File", f_note: "Note",
+        select: "Seleziona una trascrizione", none: "Nessuna trascrizione", unsaved_confirm: "Ci sono modifiche non salvate. Continuare?",
+        conversation: "💬 Conversazione", text: "✏️ Testo", copy: "Copia", delete: "Elimina", save: "Salva",
+        words: "parole", unsaved: "modifiche non salvate", delete_confirm: "Eliminare definitivamente questa trascrizione (e il suo audio)?",
+        mac_default: "Predefinito del Mac", recording: "Registrazione", rec_now: "in corso",
+        mic_label: "Io (microfono)", out_label: "Cliente (audio da)", shortcuts: "Scorciatoie: ⌃⌥D dettatura · ⌃⌥C call",
+        saved_mic: "Salvato: userò", speak_now: "Parla adesso…", stop_first: "Ferma prima la registrazione",
+        mic_ok: "✅ Ti sente bene", mic_low: "⚠️ Ti sente poco: avvicinati o scegli un altro microfono",
+        mic_none: "❌ Non ti sente: scegli un altro microfono",
+        quit_confirm: "Chiudere Trascrittore? Le scorciatoie ⌃⌥D e ⌃⌥C smetteranno di funzionare.",
+        system: "Sistema", t_call: "call", t_dettatura: "dettatura", t_file: "file", t_nota: "nota", mode_call: "call", mode_dettatura: "dettatura" },
+};
+let LANG = "en";
+const T = k => (L[LANG] && L[LANG][k]) || L.en[k] || k;
+
+function applicaLingua() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach(e => e.textContent = T(e.dataset.i18n));
+  document.querySelectorAll("[data-i18n-title]").forEach(e => e.title = T(e.dataset.i18nTitle));
+  document.querySelectorAll("[data-i18n-ph]").forEach(e => e.placeholder = T(e.dataset.i18nPh));
+  aggiornaPulsanti && aggiornaPulsanti();
+  if (corrente) { const id = corrente.id; corrente = null; apri(id); }
+  disegnaLista(); dispositivi();
+}
+
+async function caricaLingua() {
+  const d = await (await fetch("/api/lingua")).json();
+  LANG = d.lingua;
+  const sel = $("#lingua"); sel.innerHTML = "";
+  const nomeSis = d.lingue[d.sistema] || d.sistema;
+  [["", `${T("system")} (${nomeSis})`], ...Object.entries(d.lingue)].forEach(([v, n]) => {
+    const o = document.createElement("option"); o.value = v; o.textContent = n; sel.appendChild(o);
+  });
+  sel.value = d.scelta;
+  applicaLingua();
+}
 let voci = [], filtro = "", corrente = null, sporco = false;
 
 async function carica() {
@@ -146,23 +208,23 @@ function disegnaLista() {
     if (corrente && v.id === corrente.id) li.className = "sel";
     li.innerHTML = `<div class="t"></div><div class="m"></div><div class="a"></div>`;
     li.querySelector(".t").textContent = v.titolo;
-    li.querySelector(".m").textContent = `${v.tipo} · ${v.modificato.replace("T", " ")}`;
+    li.querySelector(".m").textContent = `${T("t_" + v.tipo)} · ${v.modificato.replace("T", " ")}`;
     li.querySelector(".a").textContent = (v.estratto || v.anteprima).replace(/\*\*(.+?)\*\*\s*\[\d{2}:\d{2}\]:/g, "$1:");
     li.onclick = () => apri(v.id);
     ul.appendChild(li);
   });
-  if (!ul.children.length) ul.innerHTML = `<li class="m">Nessuna trascrizione</li>`;
+  if (!ul.children.length) ul.innerHTML = `<li class="m">${T("none")}</li>`;
 }
 
 async function apri(id) {
-  if (sporco && !confirm("Ci sono modifiche non salvate. Continuare?")) return;
+  if (sporco && !confirm(T("unsaved_confirm"))) return;
   corrente = await (await fetch("/api/trascrizioni/" + id)).json();
   sporco = false;
   $("#editor").innerHTML = `
     <div class="intestazione">
       <input class="titolo" id="titolo">
       <div class="vista" id="vista">
-        <button data-v="conv">💬 Conversazione</button><button data-v="testo">✏️ Testo</button>
+        <button data-v="conv">${T("conversation")}</button><button data-v="testo">${T("text")}</button>
       </div>
     </div>
     <div class="conv" id="conv"></div>
@@ -170,9 +232,9 @@ async function apri(id) {
     <div class="barra">
       <span class="info" id="info"></span>
       ${corrente.audio ? `<audio controls preload="none" src="/api/trascrizioni/${id}/audio"></audio>` : ""}
-      <button id="copia">Copia</button>
-      <button class="elimina" id="elimina">Elimina</button>
-      <button class="primario" id="salva">Salva</button>
+      <button id="copia">${T("copy")}</button>
+      <button class="elimina" id="elimina">${T("delete")}</button>
+      <button class="primario" id="salva">${T("save")}</button>
     </div>`;
   $("#titolo").value = corrente.titolo;
   $("#testo").value = corrente.testo;
@@ -190,7 +252,7 @@ async function apri(id) {
 
 // --- Vista conversazione: una nuvoletta per battuta, Io a destra (arancio), Cliente a sinistra (azzurro) ---
 const RIGA = /^\*\*(.+?)\*\*\s*\[(\d{2}:\d{2})\]:\s*([\s\S]*)$/;
-const PROPRIETARIO = "Io";
+const PROPRIETARIO = ["Io", "Me"];  // la tua voce, in italiano o inglese
 
 function battute(testo) {
   return testo.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).map(b => {
@@ -212,7 +274,7 @@ function disegnaConv() {
   lista.forEach((b, i) => {
     const el = document.createElement("div");
     if (b.nota) { el.className = "nota-conv"; el.textContent = b.nota.replace(/^>\s*/, ""); box.appendChild(el); return; }
-    el.className = "battuta " + (b.nome === PROPRIETARIO ? "io" : "altro");
+    el.className = "battuta " + (PROPRIETARIO.includes(b.nome) ? "io" : "altro");
     el.innerHTML = `<div class="chi"><b></b><span></span></div><div class="nuvola" contenteditable="true" spellcheck="true"></div>`;
     el.querySelector("b").textContent = b.nome;
     el.querySelector("span").textContent = b.ora;
@@ -229,7 +291,7 @@ function disegnaConv() {
 
 function info() {
   const parole = $("#testo").value.trim().split(/\s+/).filter(Boolean).length;
-  $("#info").textContent = `${parole} parole${sporco ? " · modifiche non salvate" : ""}`;
+  $("#info").textContent = `${parole} ${T("words")}${sporco ? " · " + T("unsaved") : ""}`;
 }
 
 async function salva() {
@@ -241,10 +303,10 @@ async function salva() {
 }
 
 async function elimina() {
-  if (!confirm("Eliminare definitivamente questa trascrizione (e il suo audio)?")) return;
+  if (!confirm(T("delete_confirm"))) return;
   await fetch("/api/trascrizioni/" + corrente.id, {method: "DELETE"});
   corrente = null; sporco = false;
-  $("#editor").innerHTML = `<div class="vuoto">Seleziona una trascrizione</div>`;
+  $("#editor").innerHTML = `<div class="vuoto">${T("select")}</div>`;
   carica();
 }
 
@@ -264,7 +326,7 @@ function riempiMicrofoni(d) {
   if (document.activeElement === sel) return;
   sel.innerHTML = "";
   const opz = (valore, testo) => { const o = document.createElement("option"); o.value = valore; o.textContent = testo; sel.appendChild(o); };
-  opz("", `Predefinito del Mac (${d.predefinito})`);
+  opz("", `${T("mac_default")} (${d.predefinito})`);
   d.microfoni.forEach(n => opz(n, n));
   sel.value = d.scelto || "";
 }
@@ -274,8 +336,8 @@ async function dispositivi() {
     const d = await (await fetch("/api/stato")).json();
     riempiMicrofoni(d);
     const el = $("#dispositivi");
-    el.innerHTML = `${d.registrazione ? `<div class="rec">● Registrazione ${d.registrazione} in corso</div>` : ""}
-      <div>🎙 Io (microfono): <b></b></div><div>🔊 Cliente (audio da): <b></b></div><div>Scorciatoie: ⌃⌥D dettatura · ⌃⌥C call</div>`;
+    el.innerHTML = `${d.registrazione ? `<div class="rec">● ${T("recording")} ${T("mode_" + d.registrazione)} ${T("rec_now")}</div>` : ""}
+      <div>🎙 ${T("mic_label")}: <b></b></div><div>🔊 ${T("out_label")}: <b></b></div><div>${T("shortcuts")}</div>`;
     const b = el.querySelectorAll("b");
     b[0].textContent = d.microfono;
     b[1].textContent = d.uscita;
@@ -316,9 +378,9 @@ async function aggiornaLivelli() {
     const st = $("#rec-stato");
     if (regAttiva) {
       const s = Math.floor((Date.now() - inizio) / 1000);
-      st.textContent = `● Registrazione ${regAttiva} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      st.textContent = `● ${T("recording")} ${T("mode_" + regAttiva)} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     } else {
-      st.textContent = d.stato || "Pronto";
+      st.textContent = d.stato || T("ready");
     }
     st.classList.toggle("on", !!regAttiva);
   } catch {}
@@ -329,7 +391,7 @@ function aggiornaPulsanti() {
     const m = b.dataset.modo, attivo = regAttiva === m;
     b.classList.toggle("attivo", attivo);
     b.disabled = !!regAttiva && !attivo;
-    b.textContent = attivo ? "■ Ferma" : (m === "call" ? "📞 Registra call" : "🎙 Dettatura");
+    b.textContent = attivo ? T("stop") : (m === "call" ? T("call") : T("dictation"));
   }
 }
 
@@ -342,25 +404,30 @@ setInterval(aggiornaLivelli, 80);
 $("#mic").onchange = async () => {
   const d = await (await fetch("/api/microfono", { method: "POST", headers: {"Content-Type": "application/json"},
                                                      body: JSON.stringify({ nome: $("#mic").value }) })).json();
-  $("#mic-esito").textContent = "Salvato: userò " + d.microfono;
+  $("#mic-esito").textContent = T("saved_mic") + " " + d.microfono;
   dispositivi();
 };
 $("#prova-mic").onclick = async () => {
   const esito = $("#mic-esito");
-  esito.textContent = "Parla adesso…";
+  esito.textContent = T("speak_now");
   const { volume } = await (await fetch("/api/prova_microfono", { method: "POST", headers: {"Content-Type": "application/json"},
                                                                  body: JSON.stringify({ nome: $("#mic").value }) })).json();
-  esito.textContent = volume < 0 ? "Ferma prima la registrazione"
-    : volume > 0.05 ? "✅ Ti sente bene" : volume > 0.015 ? "⚠️ Ti sente poco: avvicinati o scegli un altro microfono"
-    : "❌ Non ti sente: scegli un altro microfono";
+  esito.textContent = volume < 0 ? T("stop_first")
+    : volume > 0.05 ? T("mic_ok") : volume > 0.015 ? T("mic_low") : T("mic_none");
 };
 $("#btn-file").onclick = () => fetch("/api/importa", { method: "POST" });
 $("#btn-cartella").onclick = () => fetch("/api/cartella", { method: "POST" });
 $("#btn-esci").onclick = () => {
-  if (confirm("Chiudere Trascrittore? Le scorciatoie ⌃⌥D e ⌃⌥C smetteranno di funzionare.")) fetch("/api/esci", { method: "POST" });
+  if (confirm(T("quit_confirm"))) fetch("/api/esci", { method: "POST" });
 };
 
-carica(); dispositivi();
+$("#lingua").onchange = async () => {
+  await fetch("/api/lingua", { method: "POST", headers: {"Content-Type": "application/json"},
+                               body: JSON.stringify({ lingua: $("#lingua").value }) });
+  caricaLingua();
+};
+
+caricaLingua(); carica();
 setInterval(() => { if (!$("#q").value) carica(); dispositivi(); }, 5000);
 </script>
 </body>

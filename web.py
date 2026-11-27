@@ -71,7 +71,32 @@ def livelli():
     if MOTORE is None:
         return jsonify({"voce": 0, "ascolto": 0, "registrazione": None, "stato": "Pronto"})
     return jsonify({**MOTORE.livelli(), "registrazione": MOTORE.modo if MOTORE.in_registrazione else None,
-                    "stato": APP.messaggio if APP else ""})
+                    "stato": _traduci_stato(APP.messaggio) if APP else ""})
+
+
+def _traduci_stato(msg):
+    """Gli stati fissi (es. "Pronto") seguono la lingua attuale anche se scritti prima di cambiarla."""
+    from lingua import TESTI, t
+    for testi in TESTI.values():
+        for chiave in ("ready", "ready_first", "ready_idle", "loading"):
+            if msg == testi[chiave]:
+                return t(chiave)
+    return msg
+
+
+@app.get("/api/lingua")
+def leggi_lingua():
+    from lingua import LINGUE, lingua, lingua_sistema
+    from motore import leggi_impostazioni
+    return jsonify({"lingua": lingua(), "scelta": leggi_impostazioni().get("lingua", ""),
+                    "sistema": lingua_sistema(), "lingue": LINGUE})
+
+
+@app.post("/api/lingua")
+def scegli_lingua():
+    from motore import salva_impostazioni
+    salva_impostazioni(lingua=request.get_json().get("lingua", ""))
+    return leggi_lingua()
 
 
 @app.post("/api/microfono")

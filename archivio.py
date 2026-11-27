@@ -66,8 +66,8 @@ def salva(id_: str, titolo: str, testo: str) -> dict:
 def crea(tipo: str, testo: str, titolo: str | None = None) -> str:
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     id_ = f"{tipo}_{stamp}"
-    nomi = {"call": "Call", "dettatura": "Dettatura"}
-    salva(id_, titolo or f"{nomi.get(tipo, tipo.title())} del {stamp[:10]} {stamp[11:].replace('-', ':')}", testo)
+    from lingua import titolo as titolo_auto
+    salva(id_, titolo or titolo_auto(tipo, stamp), testo)
     return id_
 
 

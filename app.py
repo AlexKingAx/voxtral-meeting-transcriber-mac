@@ -13,6 +13,7 @@ import webview
 from pynput import keyboard
 
 import archivio
+from lingua import t
 import web
 from motore import Motore
 
@@ -28,7 +29,7 @@ def notifica(titolo, testo):
 class App:
     def __init__(self):
         self.motore = Motore(on_stato=self.stato)
-        self.messaggio = "Pronto"
+        self.messaggio = t("ready_first")
         self.dalla_finestra = False
         self.esci = False
 
@@ -50,21 +51,21 @@ class App:
                 with k.pressed(keyboard.Key.cmd):
                     k.tap("v")
         else:
-            notifica("Call trascritta", testo or "(nessun parlato)")
+            notifica(t("notif_call"), testo or t("no_speech"))
 
     def importa(self):
-        script = 'POSIX path of (choose file with prompt "Scegli un file audio o video da trascrivere")'
+        script = f'POSIX path of (choose file with prompt "{t("choose_file")}")'
         percorso = subprocess.run(["osascript", "-e", script], capture_output=True, text=True).stdout.strip()
         if not percorso:
             return
 
         def lavora():
-            self.stato("Trascrivo file...")
+            self.stato(t("transcribing_file"))
             testo = self.motore.trascrivi_file(percorso)
             nome = percorso.rsplit("/", 1)[-1]
             archivio.crea("file", testo, titolo=nome)
-            self.stato("Pronto")
-            notifica("File trascritto", nome)
+            self.stato(t("ready"))
+            notifica(t("notif_file"), nome)
 
         threading.Thread(target=lavora, daemon=True).start()
 
