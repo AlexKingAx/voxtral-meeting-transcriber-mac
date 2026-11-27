@@ -56,6 +56,15 @@ class Motore:
     # --- modello -------------------------------------------------------
     def _carica(self):
         if self.model is None:
+            # Nessuna connessione esterna: se il modello e' gia' scaricato, Hugging Face non viene contattato
+            # (senza questo, a ogni caricamento la libreria controllerebbe online se ci sono aggiornamenti).
+            import os
+            os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+            cache = Path.home() / ".cache" / "huggingface" / "hub" / ("models--" + MODELLO.replace("/", "--"))
+            if (cache / "snapshots").exists():
+                os.environ["HF_HUB_OFFLINE"] = "1"
+                import huggingface_hub.constants as hf
+                hf.HF_HUB_OFFLINE = True
             from mlx_audio.stt.utils import load_model
             self.on_stato(t("loading"))
             self.model = load_model(MODELLO)

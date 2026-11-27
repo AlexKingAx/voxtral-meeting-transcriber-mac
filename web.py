@@ -10,6 +10,16 @@ import archivio
 app = Flask(__name__)
 logging.getLogger("werkzeug").setLevel(logging.ERROR)
 PAGINA = Path(__file__).with_name("archivio.html")
+CONSENTITI = {"127.0.0.1:8765", "localhost:8765"}
+
+
+@app.before_request
+def solo_app_locale():
+    """Privacy: risponde solo alla finestra dell'app. Blocca siti web aperti nel browser che provino
+    a leggere o comandare l'archivio (richieste da altre origini o DNS rebinding)."""
+    origine = request.headers.get("Origin")
+    if request.host not in CONSENTITI or (origine and origine.split("//", 1)[-1] not in CONSENTITI):
+        abort(403)
 
 
 @app.get("/")

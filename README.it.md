@@ -30,6 +30,14 @@ Esempio di call trascritta:
 - Il server MCP non carica il modello: legge solo i file di testo.
 - Le trascrizioni sono semplici `.md` in `~/Documents/Trascrizioni`.
 
+## Privacy
+
+- **Audio e trascrizioni non lasciano mai il Mac.** La trascrizione gira interamente sulla GPU Apple Silicon.
+- **L'unica connessione** è il download del modello da Hugging Face, una sola volta, alla prima trascrizione. Dopo l'app funziona completamente offline (`HF_HUB_OFFLINE` si attiva da solo quando il modello è già scaricato, e la telemetria è disattivata).
+- **Il server dell'archivio** ascolta solo su `127.0.0.1` e risponde solo alla finestra dell'app: le richieste da siti web aperti nel browser (e i trucchi di DNS rebinding) vengono rifiutate.
+- **Nessun account, nessuna statistica, nessun cloud.** Le trascrizioni sono semplici file in `~/Documents/Trascrizioni`.
+- **Claude Code / MCP è facoltativo:** quando chiedi a Claude Code di leggere una trascrizione, quel testo viene inviato al modello Claude come qualsiasi altro messaggio. Se non lo vuoi, non usare il server MCP (lo togli con `claude mcp remove trascrittore -s user`).
+
 ## Testato su
 
 | | |

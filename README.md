@@ -30,6 +30,14 @@ Example of a transcribed call:
 - The MCP server doesn't load the model: it only reads text files.
 - Transcripts are plain `.md` files in `~/Documents/Trascrizioni`.
 
+## Privacy
+
+- **Audio and transcripts never leave your Mac.** Transcription runs entirely on the Apple Silicon GPU.
+- **The only connection** is the one-time model download from Hugging Face during the first transcription. After that the app works fully offline (`HF_HUB_OFFLINE` is enabled automatically once the model is cached, and telemetry is disabled).
+- **The archive server** listens only on `127.0.0.1` and only answers the app window: requests from websites open in your browser (and DNS-rebinding tricks) are rejected.
+- **No accounts, no analytics, no cloud.** Transcripts are plain files in `~/Documents/Trascrizioni`.
+- **Claude Code / MCP is optional:** when you ask Claude Code to read a transcript, that text is sent to the Claude model like any other message. If you don't want that, simply don't use the MCP server (remove it with `claude mcp remove trascrittore -s user`).
+
 ## Tested on
 
 | | |
