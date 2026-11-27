@@ -1,4 +1,4 @@
-# Trascrittore — trascrizione locale di call per Mac
+# Trascrittore — trascrizione locale di call per Mac con Voxtral
 
 [English](README.md) · **Italiano**
 
@@ -35,8 +35,8 @@ Esempio di call trascritta:
 Requisiti: Mac Apple Silicon, [Homebrew](https://brew.sh), `uv` (`brew install uv`), Xcode o i Command Line Tools (`xcode-select --install`) per compilare il piccolo modulo Swift.
 
 ```bash
-git clone https://github.com/AlexKingAx/local-meeting-transcriber-mac.git
-cd local-meeting-transcriber-mac
+git clone https://github.com/AlexKingAx/voxtral-meeting-transcriber-mac.git
+cd voxtral-meeting-transcriber-mac
 ./installa.sh
 ```
 
