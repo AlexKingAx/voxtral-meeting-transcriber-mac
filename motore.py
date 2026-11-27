@@ -14,8 +14,8 @@ import archivio
 MODELLO = "mlx-community/Voxtral-Mini-4B-Realtime-2602-4bit"
 # Ritardo di "ascolto": piu' alto = piu' preciso. Non trascriviamo in diretta, quindi lo alziamo.
 RITARDO_MS = 2400
-# Parte del nome del dispositivo aggregato (Microfono + BlackHole) creato in Configurazione MIDI Audio
-NOME_DISPOSITIVO_CALL = "Aggregato"
+# Dispositivo che riceve l'audio della chiamata (via il Dispositivo con uscite multiple)
+NOME_DISPOSITIVO_CALL = "BlackHole"
 # Risparmio risorse: il modello (~4 GB) sta in RAM solo quando serve e si libera dopo questi minuti di inattivita'
 MINUTI_PRIMA_DI_LIBERARE = 10
 # Tenere il .wav delle call accanto alla trascrizione? (~2 MB al minuto)
@@ -30,7 +30,6 @@ class Motore:
         self.stream = None
         self.modo = None
         self.blocchi = []
-        self.rate = None
 
     # --- modello -------------------------------------------------------
     def _carica(self):
@@ -64,7 +63,7 @@ class Motore:
     # --- registrazione -------------------------------------------------
     @property
     def in_registrazione(self):
-        return self.stream is not None
+        return bool(self.stream)
 
     @staticmethod
     def _dispositivo(parte_nome):
@@ -74,37 +73,52 @@ class Motore:
         return None
 
     def avvia(self, modo):
-        dev = None
+        # Dettatura: solo microfono. Call: microfono + BlackHole (audio della chiamata), mixati in software.
+        dispositivi = [None]
         if modo == "call":
-            dev = self._dispositivo(NOME_DISPOSITIVO_CALL)
-            if dev is None:
-                self.on_stato(f"'{NOME_DISPOSITIVO_CALL}' non trovato: uso il microfono")
-        info = sd.query_devices(dev, "input")
-        self.rate = int(info["default_samplerate"])
-        self.blocchi, self.modo = [], modo
-        self.stream = sd.InputStream(
-            samplerate=self.rate, channels=int(info["max_input_channels"]), device=dev,
-            callback=lambda data, *_: self.blocchi.append(data.copy()),
-        )
-        self.stream.start()
+            bh = self._dispositivo(NOME_DISPOSITIVO_CALL)
+            if bh is None:
+                self.on_stato(f"'{NOME_DISPOSITIVO_CALL}' non trovato: registro solo il microfono")
+            else:
+                dispositivi.append(bh)
+        self.modo, self.stream, self.blocchi = modo, [], []
+        for dev in dispositivi:
+            info = sd.query_devices(dev, "input")
+            buf, rate = [], int(info["default_samplerate"])
+            s = sd.InputStream(samplerate=rate, channels=int(info["max_input_channels"]), device=dev,
+                               callback=lambda data, *_, b=buf: b.append(data.copy()))
+            s.start()
+            self.stream.append(s)
+            self.blocchi.append((buf, rate))
         self.on_stato(f"● Registro {modo}")
 
     def ferma(self, on_fatto):
-        """Ferma e trascrive in background. on_fatto(modo, testo, id_o_None)."""
-        self.stream.stop()
-        self.stream.close()
+        """Ferma e trascrive in background. on_fatto(modo, testo, id)."""
+        for s in self.stream:
+            s.stop()
+            s.close()
         self.stream = None
-        args = (self.blocchi, self.modo, self.rate, on_fatto)
+        args = (self.blocchi, self.modo, on_fatto)
         threading.Thread(target=self._elabora, args=args, daemon=True).start()
 
-    def _elabora(self, blocchi, modo, rate, on_fatto):
-        if not blocchi:
+    def _elabora(self, sorgenti, modo, on_fatto):
+        rate = 16000  # frequenza usata da Voxtral
+        tracce = []
+        for buf, r in sorgenti:
+            if not buf:
+                continue
+            mono = np.concatenate(buf).mean(axis=1)
+            n = int(len(mono) * rate / r)
+            mono = np.interp(np.linspace(0, len(mono) - 1, n), np.arange(len(mono)), mono)
+            picco = np.abs(mono).max()
+            tracce.append(mono / picco if picco > 0.01 else mono)  # ogni sorgente a volume pieno
+        if not tracce:
             self.on_stato("Pronto")
             return
-        audio = np.concatenate(blocchi).mean(axis=1)  # tutti i canali (mic + chiamata) in mono
-        picco = np.abs(audio).max()
-        if picco > 0:
-            audio = audio / picco * 0.9
+        audio = np.zeros(max(len(t) for t in tracce))
+        for t in tracce:
+            audio[:len(t)] += t
+        audio = audio / max(np.abs(audio).max(), 1e-9) * 0.9
         stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         wav = archivio.CARTELLA / f"{modo}_{stamp}.wav"
         sf.write(wav, audio, rate)

@@ -35,9 +35,10 @@ Al primo avvio macOS chiederà i permessi **Microfono**, **Accessibilità** e **
 macOS non permette di registrare direttamente l'audio delle app, serve un dispositivo virtuale:
 
 1. `brew install blackhole-2ch` (chiede la password)
-2. Apri **Configurazione MIDI Audio** →
-   - `+` → **Dispositivo con uscita multipla**: spunta cuffie/altoparlanti + BlackHole 2ch e usalo come uscita del Mac
-   - `+` → **Dispositivo aggregato**: spunta microfono + BlackHole 2ch (il nome deve contenere "Aggregato", o cambia `NOME_DISPOSITIVO_CALL` in `motore.py`)
+2. Se i dispositivi non compaiono: `sudo killall coreaudiod` (o riavvia il Mac)
+3. Apri **Configurazione MIDI Audio** → `+` → **Dispositivo con uscite multiple**: spunta cuffie/altoparlanti + BlackHole 2ch e usalo come uscita del Mac
+
+Non serve un dispositivo aggregato: l'app registra microfono e BlackHole separatamente e li mixa da sola.
 
 ## Uso con Claude Code
 
