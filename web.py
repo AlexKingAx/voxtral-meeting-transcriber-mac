@@ -62,9 +62,27 @@ def stato():
                     "registrazione": MOTORE.modo if MOTORE.in_registrazione else None})
 
 
-def avvia(porta, motore=None):
-    global MOTORE
-    MOTORE = motore
+TOGGLE = None  # funzione dell'app che avvia/ferma una registrazione
+
+
+@app.get("/api/livelli")
+def livelli():
+    if MOTORE is None:
+        return jsonify({"voce": 0, "ascolto": 0, "registrazione": None})
+    return jsonify({**MOTORE.livelli(), "registrazione": MOTORE.modo if MOTORE.in_registrazione else None})
+
+
+@app.post("/api/registra")
+def registra():
+    if TOGGLE is None:
+        abort(503)
+    TOGGLE(request.get_json()["modo"], dalla_finestra=True)
+    return jsonify({"registrazione": MOTORE.modo if MOTORE.in_registrazione else None})
+
+
+def avvia(porta, motore=None, toggle=None):
+    global MOTORE, TOGGLE
+    MOTORE, TOGGLE = motore, toggle
     app.run(host="127.0.0.1", port=porta, threaded=True)
 
 

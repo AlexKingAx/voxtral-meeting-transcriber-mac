@@ -39,7 +39,7 @@ class App(rumps.App):
             None, rumps.MenuItem("Esci", callback=rumps.quit_application),
         ]
         self.stato("Pronto (il modello si carica al primo uso)")
-        threading.Thread(target=web.avvia, args=(PORTA, self.motore), daemon=True).start()
+        threading.Thread(target=web.avvia, args=(PORTA, self.motore, self.toggle), daemon=True).start()
         keyboard.GlobalHotKeys({
             "<ctrl>+<alt>+d": lambda: self.toggle("dettatura"),
             "<ctrl>+<alt>+c": lambda: self.toggle("call"),
@@ -57,14 +57,18 @@ class App(rumps.App):
         self.voce_stato.title = msg
         self.title = "🔴" if msg.startswith("●") else ("⏳" if msg.startswith(("Trascrivo", "Caric")) else "🎙")
 
-    def toggle(self, modo):
+    def toggle(self, modo, dalla_finestra=False):
         if not self.motore.in_registrazione:
+            self.dalla_finestra = dalla_finestra
             self.motore.avvia(modo)
         elif self.motore.modo == modo:
             self.motore.ferma(self.fatto)
 
     def fatto(self, modo, testo, id_):
-        if modo == "dettatura":
+        # Dettatura dal pulsante: niente incolla automatico (finirebbe nella finestra), resta in archivio + appunti
+        if modo == "dettatura" and getattr(self, "dalla_finestra", False):
+            pyperclip.copy(testo)
+        elif modo == "dettatura":
             pyperclip.copy(testo)
             k = keyboard.Controller()
             with k.pressed(keyboard.Key.cmd):

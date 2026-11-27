@@ -44,6 +44,17 @@
   .barra button.primario { background: var(--accent); color: #fff; border-color: transparent; }
   .barra button.elimina { color: var(--danger); }
   audio { height: 34px; }
+  .registra { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+  .pulsanti { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .pulsanti button { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--line); background: var(--panel);
+         color: var(--text); border-radius: 8px; padding: 8px 6px; cursor: pointer; }
+  .pulsanti button:hover { border-color: var(--accent); }
+  .pulsanti button.attivo { background: var(--danger); color: #fff; border-color: transparent; }
+  .pulsanti button:disabled { opacity: .4; cursor: default; }
+  .onda { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+  .onda canvas { width: 100%; height: 30px; display: block; }
+  .rec-stato { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .rec-stato.on { color: var(--danger); font-weight: 600; }
   .dispositivi { border-top: 1px solid var(--line); padding: 10px 16px; font-size: 12px; color: var(--muted); line-height: 1.7; }
   .dispositivi b { color: var(--text); font-weight: 600; }
   .dispositivi .rec { color: var(--danger); font-weight: 600; }
@@ -55,6 +66,15 @@
 <aside>
   <div class="top">
     <h1>🎙 Trascrizioni</h1>
+    <div class="registra">
+      <div class="pulsanti">
+        <button id="btn-dettatura" data-modo="dettatura">🎙 Dettatura</button>
+        <button id="btn-call" data-modo="call">📞 Registra call</button>
+      </div>
+      <div class="onda"><span>La tua voce</span><canvas id="g-voce"></canvas></div>
+      <div class="onda"><span>Audio in arrivo</span><canvas id="g-ascolto"></canvas></div>
+      <div class="rec-stato" id="rec-stato">Pronto</div>
+    </div>
     <input type="search" id="q" placeholder="Cerca nel testo…">
     <div class="filtri" id="filtri">
       <button data-t="" class="on">Tutte</button><button data-t="call">Call</button>
@@ -158,6 +178,65 @@ async function dispositivi() {
     b[1].textContent = d.uscita;
   } catch {}
 }
+// --- Registrazione dalla finestra + grafici in tempo reale ---
+const N = 120, storia = { voce: Array(N).fill(0), ascolto: Array(N).fill(0) };
+let regAttiva = null, inizio = 0, staTrascrivendo = false;
+
+function disegnaOnda(id, valori, colore) {
+  const c = document.getElementById(id), dpr = devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const ctx = c.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const passo = w / N;
+  ctx.fillStyle = colore;
+  valori.forEach((v, i) => {
+    const a = Math.max(1, Math.min(1, Math.sqrt(v) * 2.2) * h); // silenzio = linea piatta da 1px
+    ctx.fillRect(i * passo, (h - a) / 2, Math.max(1, passo - 1), a);
+  });
+}
+
+async function aggiornaLivelli() {
+  try {
+    const d = await (await fetch("/api/livelli")).json();
+    storia.voce.push(d.voce); storia.voce.shift();
+    storia.ascolto.push(d.ascolto); storia.ascolto.shift();
+    if (d.registrazione !== regAttiva) {
+      staTrascrivendo = !!regAttiva && !d.registrazione;
+      regAttiva = d.registrazione; inizio = Date.now(); aggiornaPulsanti();
+      if (staTrascrivendo) setTimeout(() => { staTrascrivendo = false; }, 15000);
+    }
+    const css = getComputedStyle(document.documentElement);
+    disegnaOnda("g-voce", storia.voce, css.getPropertyValue("--accent"));
+    disegnaOnda("g-ascolto", storia.ascolto, "#4a9fd8");
+    const st = $("#rec-stato");
+    if (regAttiva) {
+      const s = Math.floor((Date.now() - inizio) / 1000);
+      st.textContent = `● Registrazione ${regAttiva} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    } else {
+      st.textContent = staTrascrivendo ? "Trascrizione in corso… comparirà nell'elenco" : "Pronto";
+    }
+    st.classList.toggle("on", !!regAttiva);
+  } catch {}
+}
+
+function aggiornaPulsanti() {
+  for (const b of document.querySelectorAll(".pulsanti button")) {
+    const m = b.dataset.modo, attivo = regAttiva === m;
+    b.classList.toggle("attivo", attivo);
+    b.disabled = !!regAttiva && !attivo;
+    b.textContent = attivo ? "■ Ferma" : (m === "call" ? "📞 Registra call" : "🎙 Dettatura");
+  }
+}
+
+document.querySelectorAll(".pulsanti button").forEach(b => b.onclick = async () => {
+  await fetch("/api/registra", { method: "POST", headers: {"Content-Type": "application/json"},
+                                 body: JSON.stringify({ modo: b.dataset.modo }) });
+  aggiornaLivelli();
+});
+setInterval(aggiornaLivelli, 80);
+
 carica(); dispositivi();
 setInterval(() => { if (!$("#q").value) carica(); dispositivi(); }, 5000);
 </script>

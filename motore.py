@@ -77,6 +77,16 @@ class Motore:
             "uscita": sd.query_devices(None, "output")["name"],
         }
 
+    def livelli(self) -> dict:
+        """Volume attuale (0-1) di voce e audio in arrivo, per i grafici. Zero se non registra."""
+        if not self.in_registrazione:
+            return {"voce": 0.0, "ascolto": 0.0}
+        vals = []
+        for buf, _ in self.blocchi:
+            ultimi = buf[-3:]
+            vals.append(float(np.sqrt(np.mean(np.concatenate(ultimi) ** 2))) if ultimi else 0.0)
+        return {"voce": vals[0], "ascolto": vals[1] if len(vals) > 1 else 0.0}
+
     def avvia(self, modo):
         # Microfono attuale del Mac; nelle call anche l'audio di sistema, da qualunque uscita (cuffie, altoparlanti...).
         self.modo, self.stream, self.blocchi = modo, [], []
