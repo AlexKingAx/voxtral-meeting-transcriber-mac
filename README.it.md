@@ -13,7 +13,7 @@ Trascrizione **100% locale** su Mac Apple Silicon di dettature, videocall e file
 - 💬 **Vista conversazione**: ogni battuta in una nuvoletta, arancio per te e azzurro per il cliente, modificabile direttamente
 - 🗂 **Archivio** con ricerca, filtri, modifica ed eliminazione (anche su `http://127.0.0.1:8765`)
 - 🌐 **Interfaccia in italiano e inglese**: segue la lingua di sistema di macOS, modificabile dall'app
-- 🤖 **Server MCP** per Claude Code: elencare, cercare, leggere, correggere le trascrizioni e salvare note (es. riassunti delle call)
+- 🤖 **Server MCP standard** per Claude Code, LM Studio o qualsiasi client MCP: elencare, cercare, leggere, correggere le trascrizioni e salvare note (es. riassunti delle call)
 
 Esempio di call trascritta:
 
@@ -94,6 +94,27 @@ Registrazione manuale:
 ```bash
 claude mcp add trascrittore -s user -- "$PWD/.venv/bin/python" "$PWD/mcp_server.py"
 ```
+
+## Uso con qualsiasi client MCP (LM Studio, modelli locali…)
+
+Il server MCP è un server **stdio** standard: funziona con qualsiasi app che supporta MCP, non solo con Claude Code. Il Trascrittore non contiene e non dipende da nessun modello linguistico: quale modello legge le trascrizioni lo decide il programma che colleghi.
+
+Per la privacy completa collegalo a un'app con un **modello locale** (per esempio LM Studio con un modello Qwen leggero): così le trascrizioni non lasciano mai il Mac, nemmeno quando vengono riassunte.
+
+La maggior parte dei client (il `mcp.json` di LM Studio, Cursor, Claude Desktop…) usa questo formato; sostituisci il percorso con quello in cui hai clonato la repo:
+
+```json
+{
+  "mcpServers": {
+    "trascrittore": {
+      "command": "/percorso/voxtral-meeting-transcriber-mac/.venv/bin/python",
+      "args": ["/percorso/voxtral-meeting-transcriber-mac/mcp_server.py"]
+    }
+  }
+}
+```
+
+Poi basta chiedere al modello, per esempio: *"leggi la mia ultima call e fammi l'elenco delle cose da fare"*.
 
 ## Impostazioni
 
