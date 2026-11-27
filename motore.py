@@ -219,4 +219,9 @@ class Motore:
             else:
                 righe.append(f"**{nome}** [{int(t // 60):02d}:{int(t % 60):02d}]: {testo}")
             ultimo = nome
+        # Avviso se dal lato Cliente non e' arrivato nulla (permesso mancante o nessun audio dal Mac)
+        cliente = next((a for chi, a in tracce if chi == 1), None)
+        if cliente is None or np.abs(cliente).max() < 0.001:
+            righe.append(f"> ⚠️ Nessun audio dal lato {NOME_ESTERNO}. Controlla il permesso "
+                         "\"Registrazione schermo e audio di sistema\" per Trascrittore.")
         return "\n\n".join(righe)

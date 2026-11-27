@@ -79,7 +79,13 @@ class App:
         finestra = webview.create_window("Trascrittore", URL, width=1100, height=740, min_size=(720, 480))
 
         def chiusura():
-            if self.esci:
+            # ⌘Q o "Esci" dal Dock: esci davvero. Pulsante rosso della finestra: riduci nel Dock.
+            from AppKit import NSApp, NSAppleEventManager, NSEventTypeKeyDown, NSEventModifierFlagCommand
+            evento = NSApp.currentEvent()
+            cmd_q = (evento is not None and evento.type() == NSEventTypeKeyDown
+                     and evento.modifierFlags() & NSEventModifierFlagCommand
+                     and (evento.charactersIgnoringModifiers() or "").lower() == "q")
+            if self.esci or cmd_q or NSAppleEventManager.sharedAppleEventManager().currentAppleEvent():
                 return True
             finestra.minimize()  # resta nel Dock: un clic sull'icona la riapre
             return False
