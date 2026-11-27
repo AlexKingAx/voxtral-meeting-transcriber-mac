@@ -4,7 +4,7 @@ Trascrizione **100% locale** su Mac Apple Silicon di dettature, videocall e file
 
 - 🎙 **App nella barra dei menu** con scorciatoie globali
   - `⌃⌥D` dettatura: registra, trascrive e incolla il testo dove c'è il cursore
-  - `⌃⌥C` call: registra microfono + audio della chiamata (Meet, Zoom, Teams…)
+  - `⌃⌥C` call: registra la tua voce + l'audio della chiamata (Meet, Zoom, Teams…), senza BlackHole
   - "Trascrivi file audio…" per registrazioni esistenti
 - 🗂 **Archivio web** su `http://127.0.0.1:8765`: ricerca, filtri, modifica, eliminazione
 - 🤖 **Server MCP** per Claude Code: elencare, cercare, leggere, correggere le trascrizioni e salvare note (es. riassunti delle call)
@@ -30,15 +30,9 @@ Lo script crea l'ambiente Python, `~/Applications/Trascrittore.app` e registra i
 
 Al primo avvio macOS chiederà i permessi **Microfono**, **Accessibilità** e **Monitoraggio input** (per le scorciatoie e l'incolla automatico).
 
-### Audio delle videocall (BlackHole)
+### Audio delle videocall
 
-macOS non permette di registrare direttamente l'audio delle app, serve un dispositivo virtuale:
-
-1. `brew install blackhole-2ch` (chiede la password)
-2. Se i dispositivi non compaiono: `sudo killall coreaudiod` (o riavvia il Mac)
-3. Apri **Configurazione MIDI Audio** → `+` → **Dispositivo con uscite multiple**: spunta cuffie/altoparlanti + BlackHole 2ch e usalo come uscita del Mac
-
-Non serve un dispositivo aggregato: l'app registra microfono e BlackHole separatamente e li mixa da sola.
+Nessuna configurazione: l'app cattura da sola l'audio di sistema (Meet, Zoom, Teams…) con ScreenCaptureKit. Alla prima call macOS chiede il permesso **Registrazione schermo e audio di sistema** per Trascrittore: concedilo e riapri l'app. Serve Xcode o i Command Line Tools (`xcode-select --install`) per compilare il piccolo modulo Swift durante l'installazione.
 
 ## Uso con Claude Code
 

@@ -1,6 +1,8 @@
 """Registrazione audio e trascrizione locale con Voxtral (MLX)."""
 
+import subprocess
 import threading
+from pathlib import Path
 from datetime import datetime
 
 import numpy as np
@@ -14,8 +16,8 @@ import archivio
 MODELLO = "mlx-community/Voxtral-Mini-4B-Realtime-2602-4bit"
 # Ritardo di "ascolto": piu' alto = piu' preciso. Non trascriviamo in diretta, quindi lo alziamo.
 RITARDO_MS = 2400
-# Dispositivo che riceve l'audio della chiamata (via il Dispositivo con uscite multiple)
-NOME_DISPOSITIVO_CALL = "BlackHole"
+# Programma che cattura l'audio di sistema (ScreenCaptureKit): niente BlackHole ne' configurazioni audio
+CATTURA_SISTEMA = Path(__file__).with_name("audio_sistema")
 # Risparmio risorse: il modello (~4 GB) sta in RAM solo quando serve e si libera dopo questi minuti di inattivita'
 MINUTI_PRIMA_DI_LIBERARE = 10
 # Tenere il .wav delle call accanto alla trascrizione? (~2 MB al minuto)
@@ -65,38 +67,43 @@ class Motore:
     def in_registrazione(self):
         return bool(self.stream)
 
-    @staticmethod
-    def _dispositivo(parte_nome):
-        for i, d in enumerate(sd.query_devices()):
-            if parte_nome.lower() in d["name"].lower() and d["max_input_channels"] > 0:
-                return i
-        return None
-
     def avvia(self, modo):
-        # Dettatura: solo microfono. Call: microfono + BlackHole (audio della chiamata), mixati in software.
-        dispositivi = [None]
-        if modo == "call":
-            bh = self._dispositivo(NOME_DISPOSITIVO_CALL)
-            if bh is None:
-                self.on_stato(f"'{NOME_DISPOSITIVO_CALL}' non trovato: registro solo il microfono")
-            else:
-                dispositivi.append(bh)
+        # Microfono sempre; nelle call anche l'audio di sistema (gli altri partecipanti).
         self.modo, self.stream, self.blocchi = modo, [], []
-        for dev in dispositivi:
-            info = sd.query_devices(dev, "input")
-            buf, rate = [], int(info["default_samplerate"])
-            s = sd.InputStream(samplerate=rate, channels=int(info["max_input_channels"]), device=dev,
-                               callback=lambda data, *_, b=buf: b.append(data.copy()))
-            s.start()
-            self.stream.append(s)
-            self.blocchi.append((buf, rate))
+        info = sd.query_devices(None, "input")
+        buf, rate = [], int(info["default_samplerate"])
+        s = sd.InputStream(samplerate=rate, channels=int(info["max_input_channels"]),
+                           callback=lambda data, *_, b=buf: b.append(data.copy()))
+        s.start()
+        self.stream.append(s)
+        self.blocchi.append((buf, rate))
+        self.processo = None
+        if modo == "call":
+            sys_buf = []
+            self.processo = subprocess.Popen([str(CATTURA_SISTEMA)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            threading.Thread(target=self._leggi_sistema, args=(self.processo, sys_buf), daemon=True).start()
+            self.blocchi.append((sys_buf, 16000))
         self.on_stato(f"● Registro {modo}")
+
+    def _leggi_sistema(self, proc, buf):
+        resto = b""
+        while chunk := proc.stdout.read(6400):
+            dati = resto + chunk
+            n = len(dati) // 4 * 4
+            resto = dati[n:]
+            buf.append(np.frombuffer(dati[:n], dtype=np.float32).reshape(-1, 1))
+        if proc.wait() not in (0, -15):
+            errore = proc.stderr.read().decode(errors="ignore").strip()
+            self.on_stato("Audio di sistema non disponibile: " + errore[:80])
 
     def ferma(self, on_fatto):
         """Ferma e trascrive in background. on_fatto(modo, testo, id)."""
         for s in self.stream:
             s.stop()
             s.close()
+        if self.processo:
+            self.processo.terminate()
+            self.processo.wait(timeout=5)
         self.stream = None
         args = (self.blocchi, self.modo, on_fatto)
         threading.Thread(target=self._elabora, args=args, daemon=True).start()

@@ -1,7 +1,7 @@
 """Trascrittore: app nella barra dei menu + archivio web su http://127.0.0.1:8765
 
 Ctrl+Alt+D  dettatura (incolla il testo dove c'e' il cursore e lo salva in archivio)
-Ctrl+Alt+C  call (microfono + audio di sistema via BlackHole, salvata in archivio)
+Ctrl+Alt+C  call (microfono + audio di sistema, salvata in archivio)
 """
 
 import subprocess

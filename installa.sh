@@ -11,6 +11,9 @@ echo "→ Ambiente Python"
 uv venv -q --allow-existing --python 3.12 .venv
 uv pip install -q --python .venv/bin/python -r requirements.txt
 
+echo "→ Modulo audio di sistema"
+swiftc -O audio_sistema.swift -o audio_sistema
+
 echo "→ Trascrittore.app"
 APP="$HOME/Applications/Trascrittore.app"
 rm -rf "$APP"
@@ -31,6 +34,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleVersion</key><string>1.0</string>
   <key>LSUIElement</key><true/>
+  <key>NSAudioCaptureUsageDescription</key><string>Serve per trascrivere l'audio delle videocall.</string>
   <key>NSMicrophoneUsageDescription</key><string>Serve per trascrivere dettature e call in locale.</string>
 </dict></plist>
 EOF
