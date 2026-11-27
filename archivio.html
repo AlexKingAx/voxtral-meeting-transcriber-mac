@@ -7,11 +7,11 @@
 <style>
   :root {
     --bg: #f6f5f2; --panel: #ffffff; --line: #e4e1da; --text: #1d1c1a; --muted: #7a766d;
-    --accent: #d9622b; --accent-soft: #fbeee6; --danger: #b3261e;
+    --accent: #d9622b; --accent-soft: #fbeee6; --danger: #b3261e; --blu: #2b7bbf; --blu-soft: #e6f0fa;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #151413; --panel: #1e1d1b; --line: #2f2d2a; --text: #ece9e3; --muted: #9a958b;
-            --accent: #f08a50; --accent-soft: #33241b; --danger: #ef7d74; }
+            --accent: #f08a50; --accent-soft: #33241b; --danger: #ef7d74; --blu: #6fb3e6; --blu-soft: #1b2a36; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
@@ -44,6 +44,27 @@
   .barra button.primario { background: var(--accent); color: #fff; border-color: transparent; }
   .barra button.elimina { color: var(--danger); }
   audio { height: 34px; }
+  .intestazione { display: flex; align-items: center; gap: 12px; }
+  .intestazione .titolo { flex: 1; min-width: 0; }
+  .vista { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+  .vista button { font: inherit; font-size: 13px; border: 0; background: transparent; color: var(--muted);
+         border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  .vista button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .conv { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 18px;
+         background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .battuta { max-width: 74%; display: flex; flex-direction: column; gap: 4px; }
+  .battuta.io { align-self: flex-end; align-items: flex-end; }
+  .battuta.altro { align-self: flex-start; }
+  .chi { font-size: 12px; color: var(--muted); display: flex; gap: 8px; padding: 0 6px; }
+  .battuta.io .chi b { color: var(--accent); }
+  .battuta.altro .chi b { color: var(--blu); }
+  .nuvola { padding: 11px 15px; border-radius: 16px; font-size: 15.5px; line-height: 1.55; outline: none;
+         white-space: pre-wrap; border: 1px solid transparent; }
+  .battuta.io .nuvola { background: var(--accent-soft); border-bottom-right-radius: 5px; }
+  .battuta.altro .nuvola { background: var(--blu-soft); border-bottom-left-radius: 5px; }
+  .nuvola:focus { border-color: var(--line); box-shadow: 0 0 0 3px var(--bg); }
+  .nota-conv { align-self: center; font-size: 13px; color: var(--muted); background: var(--bg);
+         border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px; max-width: 80%; }
   .testata { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .testata h1 { margin: 0; }
   .azioni { display: flex; gap: 4px; }
@@ -126,7 +147,7 @@ function disegnaLista() {
     li.innerHTML = `<div class="t"></div><div class="m"></div><div class="a"></div>`;
     li.querySelector(".t").textContent = v.titolo;
     li.querySelector(".m").textContent = `${v.tipo} · ${v.modificato.replace("T", " ")}`;
-    li.querySelector(".a").textContent = v.estratto || v.anteprima;
+    li.querySelector(".a").textContent = (v.estratto || v.anteprima).replace(/\*\*(.+?)\*\*\s*\[\d{2}:\d{2}\]:/g, "$1:");
     li.onclick = () => apri(v.id);
     ul.appendChild(li);
   });
@@ -138,7 +159,13 @@ async function apri(id) {
   corrente = await (await fetch("/api/trascrizioni/" + id)).json();
   sporco = false;
   $("#editor").innerHTML = `
-    <input class="titolo" id="titolo">
+    <div class="intestazione">
+      <input class="titolo" id="titolo">
+      <div class="vista" id="vista">
+        <button data-v="conv">💬 Conversazione</button><button data-v="testo">✏️ Testo</button>
+      </div>
+    </div>
+    <div class="conv" id="conv"></div>
     <textarea id="testo" spellcheck="true"></textarea>
     <div class="barra">
       <span class="info" id="info"></span>
@@ -151,10 +178,53 @@ async function apri(id) {
   $("#testo").value = corrente.testo;
   info();
   for (const el of [$("#titolo"), $("#testo")]) el.oninput = () => { sporco = true; info(); };
+  const haBattute = battute(corrente.testo).length > 0;
+  $("#vista").style.display = haBattute ? "" : "none";
+  mostraVista(haBattute ? "conv" : "testo");
+  $("#vista").onclick = e => e.target.dataset.v && mostraVista(e.target.dataset.v);
   $("#salva").onclick = salva;
   $("#copia").onclick = () => navigator.clipboard.writeText($("#testo").value);
   $("#elimina").onclick = elimina;
   disegnaLista();
+}
+
+// --- Vista conversazione: una nuvoletta per battuta, Io a destra (arancio), Cliente a sinistra (azzurro) ---
+const RIGA = /^\*\*(.+?)\*\*\s*\[(\d{2}:\d{2})\]:\s*([\s\S]*)$/;
+const PROPRIETARIO = "Io";
+
+function battute(testo) {
+  return testo.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).map(b => {
+    const m = b.match(RIGA);
+    return m ? { nome: m[1], ora: m[2], testo: m[3].trim() } : { nota: b };
+  }).filter((b, _, tutte) => tutte.some(x => x.nome));
+}
+
+function mostraVista(v) {
+  document.querySelectorAll("#vista button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  $("#conv").style.display = v === "conv" ? "" : "none";
+  $("#testo").style.display = v === "testo" ? "" : "none";
+  if (v === "conv") disegnaConv();
+}
+
+function disegnaConv() {
+  const box = $("#conv"); box.innerHTML = "";
+  const lista = battute($("#testo").value);
+  lista.forEach((b, i) => {
+    const el = document.createElement("div");
+    if (b.nota) { el.className = "nota-conv"; el.textContent = b.nota.replace(/^>\s*/, ""); box.appendChild(el); return; }
+    el.className = "battuta " + (b.nome === PROPRIETARIO ? "io" : "altro");
+    el.innerHTML = `<div class="chi"><b></b><span></span></div><div class="nuvola" contenteditable="true" spellcheck="true"></div>`;
+    el.querySelector("b").textContent = b.nome;
+    el.querySelector("span").textContent = b.ora;
+    const nuvola = el.querySelector(".nuvola");
+    nuvola.textContent = b.testo;
+    nuvola.oninput = () => {  // modifica nella nuvoletta -> aggiorna il testo da salvare
+      lista[i].testo = nuvola.innerText.trim();
+      $("#testo").value = lista.map(x => x.nota ? x.nota : `**${x.nome}** [${x.ora}]: ${x.testo}`).join("\n\n");
+      sporco = true; info();
+    };
+    box.appendChild(el);
+  });
 }
 
 function info() {

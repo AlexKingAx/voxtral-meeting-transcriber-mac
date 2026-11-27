@@ -3,6 +3,7 @@
 import json
 import subprocess
 import threading
+import time
 from pathlib import Path
 from datetime import datetime
 
@@ -144,6 +145,7 @@ class Motore:
         s = sd.InputStream(samplerate=rate, channels=int(info["max_input_channels"]), device=mic,
                            callback=lambda data, *_, b=buf: b.append(data.copy()))
         s.start()
+        self.t0 = time.monotonic()  # inizio della traccia microfono: riferimento per allineare l'audio del cliente
         self.stream.append(s)
         self.blocchi.append((buf, rate))
         self.processo = None
@@ -156,7 +158,12 @@ class Motore:
 
     def _leggi_sistema(self, proc, buf):
         resto = b""
+        primo = True
         while chunk := proc.stdout.read(6400):
+            if primo:  # la cattura di sistema parte in ritardo: silenzio iniziale per allinearla al microfono
+                ritardo = time.monotonic() - self.t0 - len(chunk) / 4 / RATE
+                buf.append(np.zeros((max(0, int(ritardo * RATE)), 1), dtype=np.float32))
+                primo = False
             dati = resto + chunk
             n = len(dati) // 4 * 4
             resto = dati[n:]
@@ -185,7 +192,9 @@ class Motore:
         if n == 0:
             return []
         energia = np.sqrt((audio[: n * finestra].reshape(n, finestra) ** 2).mean(axis=1))
-        soglia = max(0.01, 0.15 * np.percentile(energia, 95))
+        # Soglia sopra il rumore di fondo (microfoni rumorosi) e relativa alla voce piu' forte
+        fondo = np.percentile(energia, 20)
+        soglia = max(0.01, 3 * fondo, 0.15 * np.percentile(energia, 95))
         voce = energia > soglia
         segmenti, inizio, silenzio = [], None, 0
         for i, v in enumerate(voce):
@@ -248,7 +257,11 @@ class Motore:
         nomi = {0: NOME_PROPRIETARIO, 1: NOME_ESTERNO}
         battute = []
         for chi, audio in tracce:
-            for a, b in self._segmenti_parlato(audio):
+            segmenti = self._segmenti_parlato(audio)
+            if not segmenti and np.abs(audio).max() > 0.001:
+                # voce troppo vicina al rumore: trascrivo tutto (meglio un orario impreciso che perdere frasi)
+                segmenti = [(i, min(i + 30, len(audio) / RATE)) for i in range(0, int(len(audio) / RATE) + 1, 30)]
+            for a, b in segmenti:
                 pezzo = audio[int(a * RATE): int(b * RATE)]
                 testo = self.trascrivi_file(pezzo)
                 if testo:

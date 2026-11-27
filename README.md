@@ -8,6 +8,7 @@ Trascrizione **100% locale** su Mac Apple Silicon di dettature, videocall e file
   - trascrizione di file audio o video esistenti
   - chiudendo la finestra l'app resta nel Dock e le scorciatoie continuano a funzionare
 - 🗣 **Chi parla**: nelle call la tua voce è etichettata **Io**, l'audio in arrivo **Cliente**, con l'orario di ogni battuta (nomi modificabili in `motore.py`)
+- 💬 **Vista conversazione**: ogni battuta in una nuvoletta, arancio per te e azzurro per il cliente, modificabile direttamente
 - 🗂 **Archivio** con ricerca, filtri, modifica ed eliminazione (anche su `http://127.0.0.1:8765`)
 - 🤖 **Server MCP** per Claude Code: elencare, cercare, leggere, correggere le trascrizioni e salvare note (es. riassunti delle call)
 
@@ -49,6 +50,14 @@ Nessuna configurazione: l'app cattura da sola l'audio di sistema (Meet, Zoom, Te
 Dopo l'installazione, in Claude Code puoi chiedere ad esempio:
 
 > riassumi l'ultima call e salva il riassunto come nota
+
+> cerca nelle trascrizioni dove ho parlato del preventivo con il cliente
+
+> correggi "retineorali" in "reti neurali" nell'ultima call
+
+> dall'ultima call fammi l'elenco delle cose da fare e preparami la mail di riepilogo
+
+Il server viene caricato all'avvio di una sessione di Claude Code: apri una sessione nuova dopo l'installazione. Per controllare che sia attivo: `claude mcp list` (deve comparire `trascrizioni: ✔ Connected`).
 
 Strumenti MCP: `elenca_trascrizioni`, `cerca_trascrizioni`, `leggi_trascrizione`, `modifica_trascrizione`, `crea_nota`.
 
