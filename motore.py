@@ -67,9 +67,20 @@ class Motore:
     def in_registrazione(self):
         return bool(self.stream)
 
+    def dispositivi_attuali(self) -> dict:
+        """Rilegge da macOS microfono e uscita scelti ADESSO (PortAudio li memorizza all'avvio)."""
+        if not self.in_registrazione:  # non si puo' reinizializzare mentre registra
+            sd._terminate()
+            sd._initialize()
+        return {
+            "microfono": sd.query_devices(None, "input")["name"],
+            "uscita": sd.query_devices(None, "output")["name"],
+        }
+
     def avvia(self, modo):
-        # Microfono sempre; nelle call anche l'audio di sistema (gli altri partecipanti).
+        # Microfono attuale del Mac; nelle call anche l'audio di sistema, da qualunque uscita (cuffie, altoparlanti...).
         self.modo, self.stream, self.blocchi = modo, [], []
+        disp = self.dispositivi_attuali()
         info = sd.query_devices(None, "input")
         buf, rate = [], int(info["default_samplerate"])
         s = sd.InputStream(samplerate=rate, channels=int(info["max_input_channels"]),
@@ -83,7 +94,7 @@ class Motore:
             self.processo = subprocess.Popen([str(CATTURA_SISTEMA)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             threading.Thread(target=self._leggi_sistema, args=(self.processo, sys_buf), daemon=True).start()
             self.blocchi.append((sys_buf, 16000))
-        self.on_stato(f"● Registro {modo}")
+        self.on_stato(f"● Registro {modo} · 🎙 {disp['microfono']}")
 
     def _leggi_sistema(self, proc, buf):
         resto = b""

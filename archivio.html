@@ -44,6 +44,9 @@
   .barra button.primario { background: var(--accent); color: #fff; border-color: transparent; }
   .barra button.elimina { color: var(--danger); }
   audio { height: 34px; }
+  .dispositivi { border-top: 1px solid var(--line); padding: 10px 16px; font-size: 12px; color: var(--muted); line-height: 1.7; }
+  .dispositivi b { color: var(--text); font-weight: 600; }
+  .dispositivi .rec { color: var(--danger); font-weight: 600; }
   .vuoto { margin: auto; color: var(--muted); text-align: center; }
   @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr; } main { padding: 16px; } }
 </style>
@@ -59,6 +62,7 @@
     </div>
   </div>
   <ul id="lista"></ul>
+  <div class="dispositivi" id="dispositivi"></div>
 </aside>
 <main id="editor"><div class="vuoto">Seleziona una trascrizione</div></main>
 
@@ -143,7 +147,19 @@ $("#filtri").onclick = e => {
   disegnaLista();
 };
 window.onbeforeunload = () => sporco ? true : undefined;
-carica(); setInterval(() => { if (!$("#q").value) carica(); }, 5000);
+async function dispositivi() {
+  try {
+    const d = await (await fetch("/api/stato")).json();
+    const el = $("#dispositivi");
+    el.innerHTML = `${d.registrazione ? `<div class="rec">● Registrazione ${d.registrazione} in corso</div>` : ""}
+      <div>🎙 Microfono: <b></b></div><div>🔊 Audio in arrivo da: <b></b></div>`;
+    const b = el.querySelectorAll("b");
+    b[0].textContent = d.microfono;
+    b[1].textContent = d.uscita;
+  } catch {}
+}
+carica(); dispositivi();
+setInterval(() => { if (!$("#q").value) carica(); dispositivi(); }, 5000);
 </script>
 </body>
 </html>

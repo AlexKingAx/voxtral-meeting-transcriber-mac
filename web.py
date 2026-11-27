@@ -49,7 +49,22 @@ def audio(id_):
     return send_file(p) if p else abort(404)
 
 
+MOTORE = None
+
+
+@app.get("/api/stato")
+def stato():
+    if MOTORE is None:
+        from motore import Motore
+        disp = Motore().dispositivi_attuali()
+        return jsonify({**disp, "registrazione": None})
+    return jsonify({**MOTORE.dispositivi_attuali(),
+                    "registrazione": MOTORE.modo if MOTORE.in_registrazione else None})
+
+
 def avvia(porta, motore=None):
+    global MOTORE
+    MOTORE = motore
     app.run(host="127.0.0.1", port=porta, threaded=True)
 
 
