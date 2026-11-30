@@ -70,7 +70,7 @@ def stato():
         from motore import Motore
         disp = Motore().dispositivi_attuali()
         return jsonify({**disp, "registrazione": None})
-    return jsonify({**MOTORE.dispositivi_attuali(),
+    return jsonify({**MOTORE.dispositivi_attuali(), "modello": MOTORE.model is not None,
                     "registrazione": MOTORE.modo if MOTORE.in_registrazione else None})
 
 

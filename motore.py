@@ -34,6 +34,17 @@ IMPOSTAZIONI = Path(os.environ.get("TRASCRITTORE_IMPOSTAZIONI",
                                   Path.home() / "Library" / "Application Support" / "Trascrittore" / "impostazioni.json"))
 
 
+LOG = Path.home() / "Library" / "Logs" / "Trascrittore.log"
+
+
+def registra_errore(e: BaseException):
+    import traceback
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    with LOG.open("a", encoding="utf-8") as f:
+        f.write(f"\n--- {datetime.now():%Y-%m-%d %H:%M:%S} ---\n")
+        f.write("".join(traceback.format_exception(e)))
+
+
 def leggi_impostazioni() -> dict:
     try:
         return json.loads(IMPOSTAZIONI.read_text())
@@ -193,7 +204,7 @@ class Motore:
             self.processo.wait(timeout=5)
         self.stream = None
         args = (self.blocchi, self.modo, on_fatto)
-        threading.Thread(target=self._elabora, args=args, daemon=True).start()
+        threading.Thread(target=self._sicuro, args=(self._elabora, *args), daemon=True).start()
 
     @staticmethod
     def _segmenti_parlato(audio, rate=RATE):
@@ -230,6 +241,14 @@ class Motore:
             risultato.append((a_s, b_s))
         return risultato
 
+    def _sicuro(self, funzione, *args):
+        """Esegue in background senza mai bloccare l'app in silenzio: l'errore va nella finestra e nel log."""
+        try:
+            funzione(*args)
+        except Exception as e:
+            registra_errore(e)
+            self.on_stato(t("error", err=f"{type(e).__name__}: {e}"[:120]))
+
     def _elabora(self, sorgenti, modo, on_fatto):
         # Ogni sorgente a 16 kHz mono e volume pieno, tenendo traccia di chi e' (0 = microfono, 1 = sistema)
         tracce = []
@@ -245,7 +264,7 @@ class Motore:
             self.on_stato(t("ready"))
             return
         stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        durata = max(len(t) for _, t in tracce) / RATE
+        durata = max(len(tr) for _, tr in tracce) / RATE
         self.on_stato(t("transcribing", sec=f"{durata:.0f}"))
 
         if modo == "dettatura":
@@ -255,9 +274,9 @@ class Motore:
             testo = self._trascrivi_call(tracce)
             id_ = f"call_{stamp}"
             if SALVA_AUDIO_CALL:
-                misto = np.zeros(max(len(t) for _, t in tracce), dtype=np.float32)
-                for _, t in tracce:
-                    misto[: len(t)] += t
+                misto = np.zeros(max(len(tr) for _, tr in tracce), dtype=np.float32)
+                for _, tr in tracce:
+                    misto[: len(tr)] += tr
                 sf.write(archivio.CARTELLA / f"{id_}.wav", misto / max(np.abs(misto).max(), 1e-9) * 0.9, RATE)
             archivio.salva(id_, titolo("call", stamp), testo)
         self.on_stato(t("ready"))
@@ -279,11 +298,11 @@ class Motore:
                     battute.append((a, nomi[chi], testo))
         battute.sort()
         righe, ultimo = [], None
-        for t, nome, testo in battute:
+        for sec, nome, testo in battute:
             if nome == ultimo:  # stessa persona che continua: unisco
                 righe[-1] += " " + testo
             else:
-                righe.append(f"**{nome}** [{int(t // 60):02d}:{int(t % 60):02d}]: {testo}")
+                righe.append(f"**{nome}** [{int(sec // 60):02d}:{int(sec % 60):02d}]: {testo}")
             ultimo = nome
         # Avviso se dal lato Cliente non e' arrivato nulla (permesso mancante o nessun audio dal Mac)
         cliente = next((a for chi, a in tracce if chi == 1), None)

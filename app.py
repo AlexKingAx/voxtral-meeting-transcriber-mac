@@ -60,6 +60,9 @@ class App:
             return
 
         def lavora():
+            self.motore._sicuro(lavora_davvero)
+
+        def lavora_davvero():
             self.stato(t("transcribing_file"))
             testo = self.motore.trascrivi_file(percorso)
             nome = percorso.rsplit("/", 1)[-1]

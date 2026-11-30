@@ -90,6 +90,7 @@
   .rec-stato.on { color: var(--danger); font-weight: 600; }
   .dispositivi { border-top: 1px solid var(--line); padding: 10px 16px; font-size: 12px; color: var(--muted); line-height: 1.7; }
   .dispositivi b { color: var(--text); font-weight: 600; }
+  .dispositivi b.attivo { color: #3fa36b; }
   .dispositivi .rec { color: var(--danger); font-weight: 600; }
   .lingua { display: flex; align-items: center; gap: 6px; padding: 0 16px 12px; font-size: 12px; color: var(--muted); }
   .lingua select { font: inherit; font-size: 12px; color: var(--text); background: var(--bg); border: 1px solid var(--line);
@@ -152,7 +153,7 @@ const L = {
         mic_ok: "✅ Hears you well", mic_low: "⚠️ Hears you faintly: move closer or pick another mic",
         mic_none: "❌ Can't hear you: pick another microphone",
         quit_confirm: "Quit Trascrittore? The ⌃⌥D and ⌃⌥C shortcuts will stop working.",
-        system: "System", t_call: "call", t_dettatura: "dictation", t_file: "file", t_nota: "note", mode_call: "call", mode_dettatura: "dictation" },
+        system: "System", model_label: "Voxtral model", model_on: "loaded in memory", model_off: "resting (loads on next transcription)", t_call: "call", t_dettatura: "dictation", t_file: "file", t_nota: "note", mode_call: "call", mode_dettatura: "dictation" },
   it: { btn_file: "📂 File", tip_file: "Trascrivi un file audio o video", tip_folder: "Apri la cartella delle trascrizioni",
         tip_quit: "Chiudi Trascrittore (le scorciatoie smettono di funzionare)", dictation: "🎙 Dettatura", call: "📞 Registra call",
         stop: "■ Ferma", me: "Io", client: "Cliente", ready: "Pronto", tip_mic: "Microfono da usare per la tua voce",
@@ -167,7 +168,7 @@ const L = {
         mic_ok: "✅ Ti sente bene", mic_low: "⚠️ Ti sente poco: avvicinati o scegli un altro microfono",
         mic_none: "❌ Non ti sente: scegli un altro microfono",
         quit_confirm: "Chiudere Trascrittore? Le scorciatoie ⌃⌥D e ⌃⌥C smetteranno di funzionare.",
-        system: "Sistema", t_call: "call", t_dettatura: "dettatura", t_file: "file", t_nota: "nota", mode_call: "call", mode_dettatura: "dettatura" },
+        system: "Sistema", model_label: "Modello Voxtral", model_on: "caricato in memoria", model_off: "a riposo (si carica alla prossima trascrizione)", t_call: "call", t_dettatura: "dettatura", t_file: "file", t_nota: "nota", mode_call: "call", mode_dettatura: "dettatura" },
 };
 let LANG = "en";
 const T = k => (L[LANG] && L[LANG][k]) || L.en[k] || k;
@@ -337,7 +338,9 @@ async function dispositivi() {
     riempiMicrofoni(d);
     const el = $("#dispositivi");
     el.innerHTML = `${d.registrazione ? `<div class="rec">● ${T("recording")} ${T("mode_" + d.registrazione)} ${T("rec_now")}</div>` : ""}
-      <div>🎙 ${T("mic_label")}: <b></b></div><div>🔊 ${T("out_label")}: <b></b></div><div>${T("shortcuts")}</div>`;
+      <div>🎙 ${T("mic_label")}: <b></b></div><div>🔊 ${T("out_label")}: <b></b></div>
+      ${d.modello === undefined ? "" : `<div>🧠 ${T("model_label")}: <b class="${d.modello ? "attivo" : ""}">${d.modello ? T("model_on") : T("model_off")}</b></div>`}
+      <div>${T("shortcuts")}</div>`;
     const b = el.querySelectorAll("b");
     b[0].textContent = d.microfono;
     b[1].textContent = d.uscita;

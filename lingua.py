@@ -31,6 +31,7 @@ TESTI = {
         "notif_file": "File transcribed",
         "no_speech": "(no speech)",
         "choose_file": "Choose an audio or video file to transcribe",
+        "error": "⚠️ Error: {err} (details in ~/Library/Logs/Trascrittore.log)",
     },
     "it": {
         "me": "Io",
@@ -55,6 +56,7 @@ TESTI = {
         "notif_file": "File trascritto",
         "no_speech": "(nessun parlato)",
         "choose_file": "Scegli un file audio o video da trascrivere",
+        "error": "⚠️ Errore: {err} (dettagli in ~/Library/Logs/Trascrittore.log)",
     },
 }
 
