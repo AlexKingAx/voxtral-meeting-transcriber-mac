@@ -77,7 +77,7 @@ On first launch macOS asks for **Microphone**, **Screen & System Audio Recording
 
 ### Video call audio
 
-No setup needed: the app captures system audio by itself (Meet, Zoom, Teams…) with ScreenCaptureKit. No BlackHole or audio routing required. On the first call macOS asks for the **Screen & System Audio Recording** permission for Trascrittore: grant it and reopen the app.
+No setup needed: the app captures everything your Mac plays (Meet, Zoom, Teams, and iPhone calls answered on the Mac via Continuity) with a Core Audio tap, falling back to ScreenCaptureKit. No BlackHole or audio routing required. On the first call macOS asks for the **System Audio Recording** permission for Trascrittore: grant it and reopen the app.
 
 ### Microphone
 
@@ -145,7 +145,7 @@ Then just ask the model, for example: *"read my last call and list the action it
 | `archivio.py` | reads/writes `.md` transcripts |
 | `lingua.py` | English / Italian texts |
 | `web.py` + `archivio.html` | archive interface |
-| `audio_sistema.swift` | captures incoming audio (ScreenCaptureKit) |
+| `audio_sistema.swift` | captures incoming audio (Core Audio tap, ScreenCaptureKit fallback) |
 | `icona/` | app icon |
 | `mcp_server.py` | MCP server for Claude Code |
 | `installa.sh` | full installation |

@@ -145,7 +145,7 @@ Poi basta chiedere al modello, per esempio: *"leggi la mia ultima call e fammi l
 | `archivio.py` | lettura/scrittura delle trascrizioni `.md` |
 | `lingua.py` | testi in italiano e inglese |
 | `web.py` + `archivio.html` | interfaccia archivio |
-| `audio_sistema.swift` | cattura dell'audio in arrivo (ScreenCaptureKit) |
+| `audio_sistema.swift` | cattura dell'audio in arrivo (tap di Core Audio, riserva ScreenCaptureKit) |
 | `icona/` | icona dell'app |
 | `mcp_server.py` | server MCP per Claude Code |
 | `installa.sh` | installazione completa |
