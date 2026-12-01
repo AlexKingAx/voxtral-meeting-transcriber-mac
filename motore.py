@@ -45,6 +45,11 @@ def registra_errore(e: BaseException):
         f.write("".join(traceback.format_exception(e)))
 
 
+def diretta_attiva() -> bool:
+    """Trascrizione in diretta durante la registrazione (default: attiva)."""
+    return leggi_impostazioni().get("diretta", True)
+
+
 def leggi_impostazioni() -> dict:
     try:
         return json.loads(IMPOSTAZIONI.read_text())
@@ -55,6 +60,26 @@ def leggi_impostazioni() -> dict:
 def salva_impostazioni(**valori):
     IMPOSTAZIONI.parent.mkdir(parents=True, exist_ok=True)
     IMPOSTAZIONI.write_text(json.dumps({**leggi_impostazioni(), **valori}, ensure_ascii=False))
+
+
+class Traccia:
+    """Audio di una sorgente a 16 kHz mono che cresce durante la registrazione (senza ricopiare tutto)."""
+
+    def __init__(self):
+        self.dati = np.zeros(RATE * 60, dtype=np.float32)
+        self.n = 0
+        self.picco = 0.0
+
+    def aggiungi(self, x):
+        if self.n + len(x) > len(self.dati):
+            self.dati = np.concatenate([self.dati, np.zeros(max(len(x), len(self.dati)), dtype=np.float32)])
+        self.dati[self.n: self.n + len(x)] = x
+        self.n += len(x)
+        if len(x):
+            self.picco = max(self.picco, float(np.abs(x).max()))
+
+    def audio(self, da=0):
+        return self.dati[da: self.n]
 
 
 class Motore:
@@ -177,6 +202,69 @@ class Motore:
             threading.Thread(target=self._leggi_sistema, args=(self.processo, sys_buf), daemon=True).start()
             self.blocchi.append((sys_buf, 16000))
         self.on_stato(t("recording", mode=t(f"mode_{modo}"), mic=disp["microfono"]))
+        self._avvia_live()
+
+    def _avvia_live(self):
+        """Trascrizione "a frasi" mentre si registra (se attiva nelle impostazioni)."""
+        self.tracce = [Traccia() for _ in self.blocchi]
+        self.consumati = [0 for _ in self.blocchi]
+        self.punto = [0.0 for _ in self.blocchi]   # secondi gia' trascritti per sorgente
+        self.battute = []                            # (secondi, chi, testo)
+        self._live = threading.Thread(target=self._sicuro, args=(self._ciclo_live,), daemon=True)
+        self._live.start()
+
+    def _ciclo_live(self):
+        while self.in_registrazione:
+            if diretta_attiva():
+                self._passo_live(finale=False)
+            time.sleep(1.0)
+
+    def _aggiorna_tracce(self):
+        """Converte a 16 kHz mono i blocchi arrivati dall'ultima volta."""
+        for i, (buf, r) in enumerate(self.blocchi):
+            nuovi = buf[self.consumati[i]:]
+            self.consumati[i] += len(nuovi)
+            for x in nuovi:
+                mono = x.mean(axis=1) if x.ndim > 1 else x
+                if r != RATE and len(mono) > 1:
+                    n = max(1, int(round(len(mono) * RATE / r)))
+                    mono = np.interp(np.linspace(0, len(mono) - 1, n), np.arange(len(mono)), mono)
+                self.tracce[i].aggiungi(mono.astype(np.float32))
+
+    def _passo_live(self, finale):
+        """Trascrive le frasi concluse (seguite da una pausa). Con finale=True trascrive tutto il resto."""
+        self._aggiorna_tracce()
+        for chi, traccia in enumerate(self.tracce):
+            inizio = int(self.punto[chi] * RATE)
+            coda = traccia.audio(inizio)
+            durata = len(coda) / RATE
+            if durata < 0.5:
+                continue
+            norm = coda / traccia.picco * 0.9 if traccia.picco > 0.01 else coda
+            segmenti = self._segmenti_parlato(norm)
+            if finale and not segmenti and traccia.picco > 0.001 and not any(b[1] == chi for b in self.battute):
+                # voce troppo vicina al rumore: trascrivo tutto (meglio un orario impreciso che perdere frasi)
+                segmenti = [(i, min(i + 30, durata)) for i in range(0, int(durata) + 1, 30)]
+            avanzato = None
+            for a, b in segmenti:
+                if not finale and b > durata - 1.0:
+                    break  # frase ancora in corso: aspetto la pausa
+                testo = self.trascrivi_file(norm[int(a * RATE): int(b * RATE)])
+                if any(c.isalnum() for c in testo):  # scarta pezzi solo di rumore (es. ".")
+                    self.battute.append((self.punto[chi] + a, chi, testo))
+                avanzato = b
+            if avanzato is not None:
+                self.punto[chi] += min(avanzato, durata)
+            elif not finale and not segmenti and durata > 3:
+                self.punto[chi] += durata - 1.5  # solo silenzio: non lo rileggo ogni volta
+
+    def live(self) -> list[dict]:
+        """Battute trascritte finora, per la vista in diretta."""
+        if not getattr(self, "battute", None):
+            return []
+        nomi = {0: t("me"), 1: t("client")}
+        return [{"nome": nomi[chi], "ora": f"{int(sec // 60):02d}:{int(sec % 60):02d}", "testo": testo}
+                for sec, chi, testo in sorted(self.battute)]
 
     def _leggi_sistema(self, proc, buf):
         resto = b""
@@ -203,8 +291,7 @@ class Motore:
             self.processo.terminate()
             self.processo.wait(timeout=5)
         self.stream = None
-        args = (self.blocchi, self.modo, on_fatto)
-        threading.Thread(target=self._sicuro, args=(self._elabora, *args), daemon=True).start()
+        threading.Thread(target=self._sicuro, args=(self._elabora, self.modo, on_fatto), daemon=True).start()
 
     @staticmethod
     def _segmenti_parlato(audio, rate=RATE):
@@ -249,63 +336,46 @@ class Motore:
             registra_errore(e)
             self.on_stato(t("error", err=f"{type(e).__name__}: {e}"[:120]))
 
-    def _elabora(self, sorgenti, modo, on_fatto):
-        # Ogni sorgente a 16 kHz mono e volume pieno, tenendo traccia di chi e' (0 = microfono, 1 = sistema)
-        tracce = []
-        for chi, (buf, r) in enumerate(sorgenti):
-            if not buf:
-                continue
-            mono = np.concatenate(buf).mean(axis=1)
-            n = int(len(mono) * RATE / r)
-            mono = np.interp(np.linspace(0, len(mono) - 1, n), np.arange(len(mono)), mono).astype(np.float32)
-            picco = np.abs(mono).max()
-            tracce.append((chi, mono / picco * 0.9 if picco > 0.01 else mono))
-        if not tracce:
+    def _elabora(self, modo, on_fatto):
+        """A registrazione ferma: trascrive solo cio' che manca (l'ultima frase) e salva."""
+        if self._live.is_alive():
+            self._live.join()
+        stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        self._aggiorna_tracce()
+        if not any(tr.n for tr in self.tracce):
             self.on_stato(t("ready"))
             return
-        stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        durata = max(len(tr) for _, tr in tracce) / RATE
-        self.on_stato(t("transcribing", sec=f"{durata:.0f}"))
+        resto = max(tr.n / RATE - p for tr, p in zip(self.tracce, self.punto))
+        self.on_stato(t("transcribing", sec=f"{max(resto, 0):.0f}"))
+        self._passo_live(finale=True)
 
         if modo == "dettatura":
-            testo = self.trascrivi_file(tracce[0][1])
+            testo = " ".join(te for _, _, te in sorted(self.battute))
             id_ = archivio.crea("dettatura", testo)
         else:
-            testo = self._trascrivi_call(tracce)
+            testo = self._testo_call()
             id_ = f"call_{stamp}"
             if SALVA_AUDIO_CALL:
-                misto = np.zeros(max(len(tr) for _, tr in tracce), dtype=np.float32)
-                for _, tr in tracce:
-                    misto[: len(tr)] += tr
+                lung = max(tr.n for tr in self.tracce)
+                misto = np.zeros(lung, dtype=np.float32)
+                for tr in self.tracce:
+                    misto[: tr.n] += tr.audio() / max(tr.picco, 1e-3)
                 sf.write(archivio.CARTELLA / f"{id_}.wav", misto / max(np.abs(misto).max(), 1e-9) * 0.9, RATE)
             archivio.salva(id_, titolo("call", stamp), testo)
         self.on_stato(t("ready"))
         on_fatto(modo, testo, id_)
 
-    def _trascrivi_call(self, tracce):
-        """Trascrive separatamente le due voci e le mette in ordine di tempo con l'etichetta di chi parla."""
+    def _testo_call(self):
+        """Battute in ordine di tempo con l'etichetta di chi parla."""
         nomi = {0: t("me"), 1: t("client")}
-        battute = []
-        for chi, audio in tracce:
-            segmenti = self._segmenti_parlato(audio)
-            if not segmenti and np.abs(audio).max() > 0.001:
-                # voce troppo vicina al rumore: trascrivo tutto (meglio un orario impreciso che perdere frasi)
-                segmenti = [(i, min(i + 30, len(audio) / RATE)) for i in range(0, int(len(audio) / RATE) + 1, 30)]
-            for a, b in segmenti:
-                pezzo = audio[int(a * RATE): int(b * RATE)]
-                testo = self.trascrivi_file(pezzo)
-                if any(c.isalnum() for c in testo):  # scarta pezzi solo di rumore (es. ".")
-                    battute.append((a, nomi[chi], testo))
-        battute.sort()
         righe, ultimo = [], None
-        for sec, nome, testo in battute:
-            if nome == ultimo:  # stessa persona che continua: unisco
+        for sec, chi, testo in sorted(self.battute):
+            if chi == ultimo:  # stessa persona che continua: unisco
                 righe[-1] += " " + testo
             else:
-                righe.append(f"**{nome}** [{int(sec // 60):02d}:{int(sec % 60):02d}]: {testo}")
-            ultimo = nome
+                righe.append(f"**{nomi[chi]}** [{int(sec // 60):02d}:{int(sec % 60):02d}]: {testo}")
+            ultimo = chi
         # Avviso se dal lato Cliente non e' arrivato nulla (permesso mancante o nessun audio dal Mac)
-        cliente = next((a for chi, a in tracce if chi == 1), None)
-        if cliente is None or np.abs(cliente).max() < 0.001:
+        if len(self.tracce) < 2 or self.tracce[1].picco < 0.001:
             righe.append(t("no_client_audio", client=t("client")))
         return "\n\n".join(righe)

@@ -111,6 +111,20 @@ def scegli_lingua():
     return leggi_lingua()
 
 
+@app.get("/api/diretta")
+def diretta():
+    from motore import diretta_attiva
+    battute = MOTORE.live() if MOTORE and MOTORE.in_registrazione else []
+    return jsonify({"attiva": diretta_attiva(), "battute": battute})
+
+
+@app.post("/api/diretta")
+def imposta_diretta():
+    from motore import salva_impostazioni
+    salva_impostazioni(diretta=bool(request.get_json().get("attiva", True)))
+    return diretta()
+
+
 @app.post("/api/microfono")
 def scegli_microfono():
     from motore import salva_impostazioni

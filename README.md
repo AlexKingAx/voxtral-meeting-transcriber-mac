@@ -11,6 +11,7 @@
   - global shortcuts from any app: `⌃⌥D` dictation (pastes at the cursor), `⌃⌥C` call
   - transcription of existing audio or video files
   - closing the window keeps the app in the Dock, so shortcuts keep working
+- ⚡ **Live transcription**: while you record, each sentence appears a few seconds after the pause that ends it, so when you stop only the last one is left (can be turned off in the window)
 - 🗣 **Who's speaking**: in calls your voice is labelled **Me** and the incoming audio **Client**, with a timestamp for every turn
 - 💬 **Conversation view**: each turn in its own bubble, orange for you and blue for the client, editable in place
 - 🗂 **Archive** with search, filters, editing and deletion (also at `http://127.0.0.1:8765`)
@@ -132,6 +133,7 @@ Then just ask the model, for example: *"read my last call and list the action it
 |---|---|
 | Interface language | language menu at the bottom left of the window (default: system) |
 | Microphone | menu under the audio meters |
+| Live transcription | "Live transcription while recording" checkbox (default: on; keeps the model in memory while recording) |
 | Keep call audio | `SALVA_AUDIO_CALL` in `motore.py` |
 | Minutes before releasing the model | `MINUTI_PRIMA_DI_LIBERARE` in `motore.py` |
 | Speaker labels | `me` / `client` in `lingua.py` |

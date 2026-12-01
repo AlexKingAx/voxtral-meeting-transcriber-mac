@@ -11,6 +11,7 @@ Trascrizione **100% locale** su Mac Apple Silicon di dettature, videocall e file
   - scorciatoie globali da qualsiasi app: `⌃⌥D` dettatura (incolla dove c'è il cursore), `⌃⌥C` call
   - trascrizione di file audio o video esistenti
   - chiudendo la finestra l'app resta nel Dock e le scorciatoie continuano a funzionare
+- ⚡ **Trascrizione in diretta**: mentre registri, ogni frase compare pochi secondi dopo la pausa che la chiude, così allo stop resta solo l'ultima (disattivabile dalla finestra)
 - 🗣 **Chi parla**: nelle call la tua voce è etichettata **Io**, l'audio in arrivo **Cliente**, con l'orario di ogni battuta
 - 💬 **Vista conversazione**: ogni battuta in una nuvoletta, arancio per te e azzurro per il cliente, modificabile direttamente
 - 🗂 **Archivio** con ricerca, filtri, modifica ed eliminazione (anche su `http://127.0.0.1:8765`)
@@ -132,6 +133,7 @@ Poi basta chiedere al modello, per esempio: *"leggi la mia ultima call e fammi l
 |---|---|
 | Lingua dell'interfaccia | menu lingua in basso a sinistra nella finestra (predefinita: sistema) |
 | Microfono | menu sotto i grafici audio |
+| Trascrizione in diretta | casella "Trascrizione in diretta mentre registri" (predefinita: attiva; tiene il modello in memoria durante la registrazione) |
 | Conservare l'audio delle call | `SALVA_AUDIO_CALL` in `motore.py` |
 | Minuti prima di liberare il modello | `MINUTI_PRIMA_DI_LIBERARE` in `motore.py` |
 | Etichette di chi parla | `me` / `client` in `lingua.py` |
