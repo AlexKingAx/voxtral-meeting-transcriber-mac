@@ -294,7 +294,7 @@ class Motore:
             for a, b in segmenti:
                 pezzo = audio[int(a * RATE): int(b * RATE)]
                 testo = self.trascrivi_file(pezzo)
-                if testo:
+                if any(c.isalnum() for c in testo):  # scarta pezzi solo di rumore (es. ".")
                     battute.append((a, nomi[chi], testo))
         battute.sort()
         righe, ultimo = [], None

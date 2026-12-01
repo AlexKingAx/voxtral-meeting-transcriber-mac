@@ -77,7 +77,7 @@ Al primo avvio macOS chiederà i permessi **Microfono**, **Registrazione schermo
 
 ### Audio delle videocall
 
-Nessuna configurazione: l'app cattura da sola l'audio di sistema (Meet, Zoom, Teams…) con ScreenCaptureKit. Alla prima call macOS chiede il permesso **Registrazione schermo e audio di sistema** per Trascrittore: concedilo e riapri l'app.
+Nessuna configurazione: l'app cattura da sola tutto quello che il Mac riproduce (Meet, Zoom, Teams e anche le chiamate dell'iPhone a cui rispondi dal Mac) con un tap audio di Core Audio, con ScreenCaptureKit come riserva. Alla prima call macOS chiede il permesso **Registrazione schermo e audio di sistema** per Trascrittore: concedilo e riapri l'app.
 
 ### Microfono
 
