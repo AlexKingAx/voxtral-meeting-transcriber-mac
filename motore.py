@@ -199,7 +199,8 @@ class Motore:
         if modo == "call":
             sys_buf = []
             self.processo = subprocess.Popen([str(CATTURA_SISTEMA)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            threading.Thread(target=self._leggi_sistema, args=(self.processo, sys_buf), daemon=True).start()
+            self._lettore = threading.Thread(target=self._leggi_sistema, args=(self.processo, sys_buf), daemon=True)
+            self._lettore.start()
             self.blocchi.append((sys_buf, 16000))
         self.on_stato(t("recording", mode=t(f"mode_{modo}"), mic=disp["microfono"]))
         self._avvia_live()
@@ -290,6 +291,7 @@ class Motore:
         if self.processo:
             self.processo.terminate()
             self.processo.wait(timeout=5)
+            self._lettore.join(timeout=5)  # aspetto gli ultimi pezzi di audio del cliente prima di chiudere
         self.stream = None
         threading.Thread(target=self._sicuro, args=(self._elabora, self.modo, on_fatto), daemon=True).start()
 
@@ -339,7 +341,7 @@ class Motore:
     def _elabora(self, modo, on_fatto):
         """A registrazione ferma: trascrive solo cio' che manca (l'ultima frase) e salva."""
         if self._live.is_alive():
-            self._live.join()
+            self._live.join()  # se stava trascrivendo una frase, la finisce; poi trascrivo tutto il resto
         stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         self._aggiorna_tracce()
         if not any(tr.n for tr in self.tracce):
