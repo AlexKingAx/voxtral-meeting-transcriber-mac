@@ -14,7 +14,7 @@ Trascrizione **100% locale** su Mac Apple Silicon di dettature, videocall e file
 - ⚡ **Trascrizione in diretta**: mentre registri, ogni frase compare pochi secondi dopo la pausa che la chiude, così allo stop resta solo l'ultima (disattivabile dalla finestra)
 - 🗣 **Chi parla**: nelle call la tua voce è etichettata **Io**, l'audio in arrivo **Cliente**, con l'orario di ogni battuta
 - 💬 **Vista conversazione**: ogni battuta in una nuvoletta, arancio per te e azzurro per il cliente, modificabile direttamente
-- 🗂 **Archivio** con ricerca, filtri, modifica ed eliminazione (anche su `http://127.0.0.1:8765`)
+- 🗂 **Archivio** con ricerca, filtri, modifica ed eliminazione (anche su `http://127.0.0.1:8765`, o su un'altra porta libera se è occupata)
 - 🌐 **Interfaccia in italiano e inglese**: segue la lingua di sistema di macOS, modificabile dall'app
 - 🤖 **Server MCP standard** per Claude Code, LM Studio o qualsiasi client MCP: elencare, cercare, leggere, correggere le trascrizioni e salvare note (es. riassunti delle call)
 

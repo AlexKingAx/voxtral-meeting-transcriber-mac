@@ -2,9 +2,11 @@
 
 import logging
 import os
+import socket
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_file
+from werkzeug.serving import make_server
 
 import archivio
 
@@ -166,11 +168,32 @@ def registra():
     return jsonify({"registrazione": MOTORE.modo if MOTORE.in_registrazione else None})
 
 
-def avvia(porta, motore=None, toggle=None):
+def prenota_porta(preferita=PORTA):
+    """Prenota la porta preferita o, se la usa un altro programma, una libera scelta da macOS."""
+    with socket.socket() as prova:
+        prova.settimeout(0.5)
+        occupata = prova.connect_ex(("127.0.0.1", preferita)) == 0
+    for porta in ([] if occupata else [preferita]) + [0]:
+        s = socket.socket()
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("127.0.0.1", porta))
+            s.listen(128)
+            return s
+        except OSError:
+            s.close()
+    raise OSError("nessuna porta locale disponibile")
+
+
+def avvia(presa, motore=None, toggle=None):
+    """Avvia il server sulla porta gia' prenotata: nessun altro programma puo' prenderne il posto."""
     global MOTORE, TOGGLE
     MOTORE, TOGGLE = motore, toggle
-    app.run(host="127.0.0.1", port=porta, threaded=True)
+    porta = presa.getsockname()[1]
+    CONSENTITI.clear()
+    CONSENTITI.update({f"127.0.0.1:{porta}", f"localhost:{porta}"})
+    make_server("127.0.0.1", porta, app, threaded=True, fd=presa.fileno()).serve_forever()
 
 
 if __name__ == "__main__":
-    avvia(PORTA)
+    avvia(prenota_porta())

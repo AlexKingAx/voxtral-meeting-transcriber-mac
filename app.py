@@ -17,8 +17,6 @@ from lingua import t
 import web
 from motore import Motore
 
-PORTA = 8765
-URL = f"http://127.0.0.1:{PORTA}"
 
 
 def notifica(titolo, testo):
@@ -74,13 +72,15 @@ class App:
 
     def avvia(self):
         web.APP = self
-        threading.Thread(target=web.avvia, args=(PORTA, self.motore, self.toggle), daemon=True).start()
+        presa = web.prenota_porta()  # prima la porta, poi la finestra: cosi' apre sempre la pagina giusta
+        url = f"http://127.0.0.1:{presa.getsockname()[1]}"
+        threading.Thread(target=web.avvia, args=(presa, self.motore, self.toggle), daemon=True).start()
         keyboard.GlobalHotKeys({
             "<ctrl>+<alt>+d": lambda: self.toggle("dettatura"),
             "<ctrl>+<alt>+c": lambda: self.toggle("call"),
         }).start()
 
-        finestra = webview.create_window("Trascrittore", URL, width=1100, height=740, min_size=(720, 480))
+        finestra = webview.create_window("Trascrittore", url, width=1100, height=740, min_size=(720, 480))
 
         def chiusura():
             # ⌘Q o "Esci" dal Dock: esci davvero. Pulsante rosso della finestra: riduci nel Dock.

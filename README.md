@@ -14,7 +14,7 @@
 - ⚡ **Live transcription**: while you record, each sentence appears a few seconds after the pause that ends it, so when you stop only the last one is left (can be turned off in the window)
 - 🗣 **Who's speaking**: in calls your voice is labelled **Me** and the incoming audio **Client**, with a timestamp for every turn
 - 💬 **Conversation view**: each turn in its own bubble, orange for you and blue for the client, editable in place
-- 🗂 **Archive** with search, filters, editing and deletion (also at `http://127.0.0.1:8765`)
+- 🗂 **Archive** with search, filters, editing and deletion (also at `http://127.0.0.1:8765`, or another free port if that one is taken)
 - 🌐 **English and Italian** interface: follows the macOS system language by default, switchable from the app
 - 🤖 **Standard MCP server** for Claude Code, LM Studio or any MCP client: list, search, read and fix transcripts, and save notes (e.g. call summaries)
 
